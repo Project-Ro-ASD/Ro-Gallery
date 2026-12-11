@@ -1,0 +1,15 @@
+# Ro-Gallery Rust taşıması (Aşama 1: arayüzsüz çekirdek ve eşlik komutları).
+[workspace]
+resolver = "2"
+members = ["crates/ro-gallery-core", "crates/ro-gallery"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+[workspace.dependencies]
+chrono = { version = "=0.4.46", default-features = false, features = ["clock", "std"] }
+cxx = "=1.0.206"
+cxx-build = "=1.0.206"

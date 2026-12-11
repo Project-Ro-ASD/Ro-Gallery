@@ -28,3 +28,6 @@ __pycache__/
 
 # Eşlik kaydı çalıştırması sırasında yazılan geçici ayar dosyası.
 /cikti.ini
+
+# Cargo çıktısı.
+/target/

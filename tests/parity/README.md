@@ -54,7 +54,7 @@ RA=/root/.cargo/bin/rust-anything
 podman exec ro-gallery-parity $RA app record . --inputs tests/parity/inputs.jsonl \
     --fresh tests/parity --name ro-gallery -- bash tests/parity/run.sh /src/build-parity/ro-gallery
 podman exec ro-gallery-parity $RA app replay .               # orijinal %100 geçmeli
-podman exec ro-gallery-parity $RA app replay . --build "bash tests/parity/run.sh /src/rust/target/release/ro-gallery"
+podman exec ro-gallery-parity $RA app replay . --build "bash tests/parity/run.sh /src/target/release/ro-gallery"
 ```
 
 Kayıt `rust/app-cases/` altındadır: 320 vaka (15 elle yazılmış, 5 belgelerden, 300 Rust Anything
