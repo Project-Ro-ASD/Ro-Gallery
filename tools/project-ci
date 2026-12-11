@@ -1,18 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Ro-Theme provides the org.ro.theme QML module and the theme audit. Pinned to a tag and its commit.
+RO_THEME_TAG=v2.0.6
+RO_THEME_COMMIT=ce450518091e7f1e71cd23a4343bd36a9a1e63b7
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-    dnf install -y gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtimageformats python3 desktop-file-utils appstream
+    dnf install -y cargo rust rustfmt clippy gcc-c++ pkgconf-pkg-config qt6-qtbase-devel \
+        qt6-qtdeclarative-devel qt6-qtimageformats qt6-qtsvg kf6-kirigami kf6-qqc2-desktop-style \
+        mesa-dri-drivers python3 desktop-file-utils appstream git
 fi
 python3 tools/validate-roasd-app.py
-bash -n run.sh install.sh tools/project-ci tools/build-rpm
+bash -n run.sh install.sh tools/project-ci tools/build-rpm tests/parity/run.sh
 desktop-file-validate ro-gallery.desktop
 appstreamcli validate --no-net data/org.roasd.RoGallery.metainfo.xml
-cmake -S . -B build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-ci --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
-ctest --test-dir build-ci --output-on-failure
-STAGE="$(mktemp -d /tmp/ro-gallery-install.XXXXXX)"
+
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --workspace --release --locked
+cargo test --workspace --release --locked
+# Recorded behaviour of the original C++ application (rust/app-cases).
+python3 tests/parity/replay.py target/release/ro-gallery
+
+STAGE="$(mktemp -d /tmp/ro-gallery-ci.XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
-DESTDIR="$STAGE" cmake --install build-ci --prefix /usr
-test -x "$STAGE/usr/bin/ro-gallery"
-desktop-file-validate "$STAGE/usr/share/applications/ro-gallery.desktop"
+# RO_THEME_DIR may point at a local Ro-Theme checkout; otherwise the pinned tag is cloned.
+if [[ -z "${RO_THEME_DIR:-}" ]]; then
+    RO_THEME_DIR="$STAGE/Ro-Theme"
+    git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$RO_THEME_TAG" \
+        https://github.com/Project-Ro-ASD/Ro-Theme.git "$RO_THEME_DIR"
+    [[ "$(git -C "$RO_THEME_DIR" rev-parse HEAD)" == "$RO_THEME_COMMIT" ]] \
+        || { echo "Ro-Theme $RO_THEME_TAG does not point at the pinned commit" >&2; exit 1; }
+fi
+python3 "$RO_THEME_DIR/docs/uygulama-rehberi/ro-tema-denetim.py" crates --uyari-hata
+QML_IMPORT_PATH="$RO_THEME_DIR/platform/qml" python3 tests/smoke.py target/release/ro-gallery

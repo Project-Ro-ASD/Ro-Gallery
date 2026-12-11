@@ -1,7 +1,8 @@
 # Rust taşıması için eşlik (parity) kaydı
 
 Bu klasör, C++ sürümün çekirdek davranışını kaydetmek içindir. Rust sürümü aynı kayıtları
-birebir üretmeden "taşındı" sayılmaz.
+birebir üretmeden "taşındı" sayılmaz. C++ kaynağı Aşama 3'te depodan kaldırıldı; kayıt alınan
+sürüm git geçmişindedir (`c056873` ve öncesi, `src/`).
 
 Kayıt altına alınanlar:
 
@@ -22,8 +23,9 @@ Arayüz bu kayda dahil değildir. Arayüz ekran görüntüsü ve kontrol listesi
 | `settings/*.ini` | Ayar dosyası örnekleri. Qt'nin INI tuhaflıklarını da kapsar: tırnak, `\x` kaçışı, boş liste, `@Invalid()`. |
 | `run.sh` | Ortamı (`TZ=UTC`, `LC_ALL=C.UTF-8`) ve EXIF'siz dosyaların değişiklik zamanlarını sabitler, sonra ikiliyi çalıştırır. |
 | `inputs.jsonl` | Kaydedilecek vakalar (Rust Anything `app record --inputs` biçimi). |
+| `replay.py` | Kaydı Rust Anything olmadan, ağsız tekrar oynatır (CI ve RPM `%check`). |
 
-Uygulamanın arayüzsüz komutları ([`src/cli.h`](../../src/cli.h)):
+Uygulamanın arayüzsüz komutları ([`cli.rs`](../../crates/ro-gallery-core/src/cli.rs)):
 
 ```bash
 ro-gallery --dump-library [--settings INI] [--search METİN]... KÖK...
@@ -38,23 +40,35 @@ Kayıt, CI ile aynı bağımlılıklara sahip bir Fedora 44 ortamında alınır.
 kurulu olmalıdır, çünkü WebP ve TIFF boyutları bu eklentiden okunur. Bu eklenti eksik bir
 makinede alınan kayıt geçersizdir.
 
-Kayıt Rust Anything 5.3.1 ile, depo `/src` yoluna bağlı bir `fedora:44` podman konteynerinde
-alındı. Saklanan çalıştırma komutu `/src/build-parity/ro-gallery` olduğu için tekrar oynatmalar
-da aynı konteynerde yapılır.
+Kayıt Rust Anything 5.3.1 ile, depo `/src` yoluna bağlı bir `fedora:44` podman konteynerinde,
+C++ sürümünden (`/src/build-parity/ro-gallery`) alındı. Rust Anything ile tekrar oynatmalar da
+aynı konteynerde, `--build` ile Rust ikilisi verilerek yapılır.
+
+Günlük doğrulama için Rust Anything gerekmez:
+
+```bash
+python3 tests/parity/replay.py target/release/ro-gallery     # 319 geçti, 1 atlandı (arayüz)
+```
+
+`replay.py` her vakayı `rust/app-cases/files/` kopyasında çalıştırır; çıkış kodu, stdout,
+stderr ve yazılan dosyalar (`VAKA.out/`) birebir karşılaştırılır. Argümansız `example-001`
+arayüzü açtığı için atlanır; arayüz `tests/smoke.py` ile ayrıca denetlenir.
+
+Kurulum ve kayıt (C++ sürümü artık depoda olmadığı için yeni kayıt Rust ikilisiyle alınır):
 
 ```bash
 podman run -d --name ro-gallery-parity --security-opt label=disable -v "$PWD":/src -w /src \
     registry.fedoraproject.org/fedora:44 sleep infinity
-podman exec ro-gallery-parity dnf install -y gcc-c++ cmake ninja-build qt6-qtbase-devel \
+podman exec ro-gallery-parity dnf install -y gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel \
     qt6-qtimageformats python3 cargo rust openssl-devel pkgconf git
 podman exec ro-gallery-parity cargo install --locked rust-anything --version 5.3.1
-podman exec ro-gallery-parity bash -c 'cmake -S . -B build-parity -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-parity'
+podman exec ro-gallery-parity cargo build --release --locked
 
 RA=/root/.cargo/bin/rust-anything
-podman exec ro-gallery-parity $RA app record . --inputs tests/parity/inputs.jsonl \
-    --fresh tests/parity --name ro-gallery -- bash tests/parity/run.sh /src/build-parity/ro-gallery
-podman exec ro-gallery-parity $RA app replay .               # orijinal %100 geçmeli
 podman exec ro-gallery-parity $RA app replay . --build "bash tests/parity/run.sh /src/target/release/ro-gallery"
+# Davranış bilerek değiştiğinde (Aşama 4) kayıt Rust ikilisiyle yeniden alınır:
+podman exec ro-gallery-parity $RA app record . --inputs tests/parity/inputs.jsonl \
+    --fresh tests/parity --name ro-gallery -- bash tests/parity/run.sh /src/target/release/ro-gallery
 ```
 
 Kayıt `rust/app-cases/` altındadır: 320 vaka (15 elle yazılmış, 5 belgelerden, 300 Rust Anything

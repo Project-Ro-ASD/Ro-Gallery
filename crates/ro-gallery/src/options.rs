@@ -1,9 +1,13 @@
-//! Komut satırı (`src/main.cpp` ile uyumlu): `--version`, `--help`, `--size WxH`, `--screenshot DOSYA`,
+//! Komut satırı (C++ sürümündeki `src/main.cpp` ile uyumlu): `--version`, `--help`, `--size WxH`, `--screenshot DOSYA`,
 //! `--viewer-shot DOSYA`.
 
 use std::sync::OnceLock;
 
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Sürüm: paket derlemesi `RO_GALLERY_VERSION` ile verir (etiketteki sürüm), yoksa Cargo sürümü.
+pub const VERSION: &str = match option_env!("RO_GALLERY_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Options {

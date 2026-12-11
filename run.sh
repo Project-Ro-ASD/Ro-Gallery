@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Build and launch Ro-Gallery.
+# Build and launch Ro-Gallery (needs ro-theme installed, or QML_IMPORT_PATH set to its qml folder).
 set -euo pipefail
 cd "$(dirname "$0")"
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
-exec ./build/ro-gallery "$@"
+cargo build --release --locked --jobs "${CARGO_BUILD_JOBS:-2}"
+exec ./target/release/ro-gallery "$@"

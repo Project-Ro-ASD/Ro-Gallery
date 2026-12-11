@@ -2,6 +2,8 @@
 
 Ro-Gallery'nin Rust taşıması. Aşama 1'de arayüzsüz çekirdek ve eşlik komutları (`--dump-library`,
 `--dump-settings`, `--exif-date`, `--is-image`) yazıldı; Aşama 2'de arayüz cxx-qt + QML (Kirigami) ile taşındı.
+Aşama 3'te derleme ve paketleme Cargo'ya geçti ve C++ kaynağı kaldırıldı. Kodun yorumlarındaki
+`src/*.cpp` göndermeleri o sürümü gösterir (git geçmişinde `c056873` ve öncesi).
 Kayıtlı davranış için bkz. [`tests/parity/README.md`](../tests/parity/README.md).
 
 | Kasa | Görev |
@@ -160,12 +162,15 @@ kf6-kirigami kf6-kirigami-devel kf6-qqc2-desktop-style breeze-icon-theme mesa-dr
 (`/usr/share/ro-theme/qml/org/ro/theme`).
 
 ```bash
-cargo build --release          # target/release/ro-gallery
+cargo build --release --locked          # target/release/ro-gallery
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+python3 tests/parity/replay.py target/release/ro-gallery                # 319 geçti, 1 atlandı
 podman exec ro-gallery-parity /root/.cargo/bin/rust-anything app replay . \
     --build "bash tests/parity/run.sh /src/target/release/ro-gallery"     # 320/320
-QT_QPA_PLATFORM=offscreen python3 tests/smoke.py target/release/ro-gallery
+python3 tests/smoke.py target/release/ro-gallery
 ```
+
+Hepsi `tools/project-ci` içinde de çalışır (tema denetimi ve smoke testi için Ro-Theme `v2.0.6`).
 
 Aşama 2'de beklenen sonuç 320/320'dir (`example-001`, argümansız çalıştırma, artık arayüzü açıp öldürülene kadar çalışır).
 Konteynerde Ro-Style kurulu değildir; kontroller yedek stille (Fusion/Breeze) çizilir.

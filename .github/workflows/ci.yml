@@ -26,6 +26,7 @@ jobs:
   project-ci:
     name: ro-app-project-ci
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     container:
       image: fedora:44
     steps:
@@ -34,17 +35,36 @@ jobs:
       - name: Run project CI hook
         run: bash tools/project-ci
 
+  rpm:
+    name: ro-app-rpm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      image: fedora:44
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build the Fedora 44 RPM (x86_64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dnf install -y rpm python3
+          VERSION="$(sed -n 's/^Version:[[:space:]]*//p' packaging/ro-gallery.spec)"
+          bash tools/build-rpm "${VERSION}" x86_64 "${RUNNER_TEMP}/rpms"
+
   ro-app-gate:
     name: ro-app-gate
     if: always()
-    needs: [contract, project-ci]
+    needs: [contract, project-ci, rpm]
     runs-on: ubuntu-24.04
     steps:
       - name: Enforce final application gate
         env:
           CONTRACT_RESULT: ${{ needs.contract.result }}
           PROJECT_RESULT: ${{ needs.project-ci.result }}
+          RPM_RESULT: ${{ needs.rpm.result }}
         run: |
           set -euo pipefail
           [[ "${CONTRACT_RESULT}" == "success" ]]
           [[ "${PROJECT_RESULT}" == "success" ]]
+          [[ "${RPM_RESULT}" == "success" ]]

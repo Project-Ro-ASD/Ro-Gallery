@@ -9,8 +9,10 @@ Fedora 44 hedeflenir; mimariler `x86_64` ve `aarch64`'tür.
 Ro-Gallery'nin mevcut şablon geçmişi, `ro-app-gate`, sabitlenmiş GitHub Actions
 sürümleri ve `.github/workflows/release.yml` yolu korunur. Şablondaki boş
 `tools/project-ci`, `tools/build-rpm` ve uygulama metaverisi uygulanmıştır.
-CMake, masaüstü girdisini, simgeyi ve AppStream metaverisini standart konumlara
-kurar. RPM üretimi kullanıcının kişisel dosyalarını kaynağa dahil etmez.
+RPM tarifi, masaüstü girdisini, simgeyi ve AppStream metaverisini standart
+konumlara kurar. Rust kasaları SRPM'e vendor arşivi olarak girer; derleme ağsızdır.
+Paket `ro-theme >= 2.0.3` (QML modülü `org.ro.theme`), `kf6-kirigami` ve
+`kf6-qqc2-desktop-style` ister. RPM üretimi kullanıcının kişisel dosyalarını kaynağa dahil etmez.
 Ro-Repo ile uyum için lisans GPL-3.0-or-later olarak belirtilmiştir.
 
 ## Üretici kaydı hâlâ gerekli
