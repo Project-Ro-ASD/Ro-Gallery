@@ -4,7 +4,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "Ro-Gallery uygulaması (Aşama 1: yalnızca arayüzsüz eşlik komutları)"
+description = "Ro-Gallery uygulaması: cxx-qt + QML (Kirigami) arayüzü ve arayüzsüz eşlik komutları"
+build = "build.rs"
 
 [[bin]]
 name = "ro-gallery"
@@ -12,3 +13,12 @@ path = "src/main.rs"
 
 [dependencies]
 ro-gallery-core = { path = "../ro-gallery-core" }
+cxx.workspace = true
+chrono.workspace = true
+cxx-qt.workspace = true
+cxx-qt-lib.workspace = true
+png.workspace = true
+md-5.workspace = true
+
+[build-dependencies]
+cxx-qt-build.workspace = true

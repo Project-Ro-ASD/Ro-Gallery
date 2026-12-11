@@ -31,3 +31,5 @@ __pycache__/
 
 # Cargo çıktısı.
 /target/
+# cxx-qt-build'in qmlls için ürettiği dosya.
+/crates/ro-gallery/.qmlls.ini

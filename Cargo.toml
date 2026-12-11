@@ -1,4 +1,4 @@
-# Ro-Gallery Rust taşıması (Aşama 1: arayüzsüz çekirdek ve eşlik komutları).
+# Ro-Gallery Rust taşıması (Aşama 1: arayüzsüz çekirdek ve eşlik komutları; Aşama 2: cxx-qt + QML arayüzü).
 [workspace]
 resolver = "2"
 members = ["crates/ro-gallery-core", "crates/ro-gallery"]
@@ -6,10 +6,15 @@ members = ["crates/ro-gallery-core", "crates/ro-gallery"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.88"
 publish = false
 
 [workspace.dependencies]
 chrono = { version = "=0.4.46", default-features = false, features = ["clock", "std"] }
 cxx = "=1.0.206"
 cxx-build = "=1.0.206"
+cxx-qt = "=0.10.0"
+cxx-qt-lib = { version = "=0.10.0", features = ["qt_full"] }
+cxx-qt-build = { version = "=0.10.0", features = ["link_qt_object_files"] }
+png = "=0.18.1"
+md-5 = "=0.11.0"

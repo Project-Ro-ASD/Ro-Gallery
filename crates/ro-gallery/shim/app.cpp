@@ -1,0 +1,55 @@
+#include "ro-gallery/shim/app.h"
+
+#include <malloc.h>
+
+#include <QGuiApplication>
+#include <QIcon>
+#include <QQuickStyle>
+#include <QString>
+
+namespace ro_gui {
+
+AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version)
+{
+    for (const rust::String& a : args)
+        storage_.emplace_back(a.data(), qsizetype(a.size()));
+    for (QByteArray& a : storage_)
+        argv_.push_back(a.data());
+    argv_.push_back(nullptr);
+    argc_ = int(storage_.size());
+
+    // Küçük resim işçileri çok iş parçacıklı çalışır; iş parçacığı başına ayrı yığın (arena) açılmasın,
+    // boştaki bellek şişmesin. İş parçacıkları başlamadan önce ayarlanır.
+    mallopt(M_ARENA_MAX, 2);
+
+    app_ = std::make_unique<QApplication>(argc_, argv_.data());
+    // Quick kontrolleri Ro-Style'ın çizdiği KDE masaüstü stilinden gelir (kullanıcı ayarı ezilmez).
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
+
+    QApplication::setApplicationName(QStringLiteral("ro-gallery"));
+    QApplication::setApplicationDisplayName(QStringLiteral("Ro-Gallery"));
+    QApplication::setApplicationVersion(QString::fromUtf8(version.data(), qsizetype(version.size())));
+    QApplication::setOrganizationName(QStringLiteral("Ro-ASD"));
+    QApplication::setDesktopFileName(QStringLiteral("ro-gallery"));
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("ro-gallery")));
+}
+
+AppHost::~AppHost() = default;
+
+std::int32_t AppHost::exec()
+{
+    return QApplication::exec();
+}
+
+std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version)
+{
+    return std::make_unique<AppHost>(args, version);
+}
+
+void trim_memory()
+{
+    malloc_trim(0);
+}
+
+} // namespace ro_gui

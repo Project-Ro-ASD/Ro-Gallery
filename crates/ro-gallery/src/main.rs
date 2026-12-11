@@ -1,4 +1,14 @@
-//! Ro-Gallery. Aşama 1: yalnızca arayüzsüz eşlik komutları; arayüz Aşama 2'de taşınacak.
+//! Ro-Gallery. Arayüzsüz eşlik komutları `ro-gallery-core` içindedir; geri kalanı cxx-qt + QML arayüzüdür.
+
+mod app;
+mod fmt;
+mod gallery;
+mod layout;
+mod options;
+mod pool;
+mod settings;
+mod state;
+mod thumbs;
 
 use std::process::ExitCode;
 
@@ -11,6 +21,11 @@ fn main() -> ExitCode {
     if let Some(code) = ro_gallery_core::cli::run(&args) {
         return ExitCode::from(u8::try_from(code).unwrap_or(1));
     }
-    eprintln!("ro-gallery: arayüz henüz Rust'a taşınmadı (Aşama 2); eşlik komutları: --dump-library, --dump-settings, --exif-date, --is-image");
-    ExitCode::from(2)
+    match options::parse(&args) {
+        options::Parsed::Exit(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+        options::Parsed::Run(opts) => {
+            let code = app::run(opts);
+            ExitCode::from(u8::try_from(code).unwrap_or(1))
+        }
+    }
 }

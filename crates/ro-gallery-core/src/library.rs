@@ -7,6 +7,7 @@ use chrono::{Datelike, Local, NaiveDateTime, TimeZone, Timelike};
 use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::UNIX_EPOCH;
 
 /// Bir fotoğrafın temel bilgileri.
@@ -138,7 +139,12 @@ fn modified_local(meta: &fs::Metadata) -> NaiveDateTime {
 
 /// Seçilen klasörleri (ve alt klasörlerini) tarar. Sonuç tarihe göre azalan, eşitlikte yola göre artandır.
 pub fn scan_folders(folders: &[String]) -> Vec<Photo> {
-    let mut out: Vec<Photo> = Vec::new();
+    scan_folders_with(folders, &|_| {}, &|| false)
+}
+
+/// Aday görsel dosyaları bulunuş sırasıyla (kök sırası, sonra dizin sırası) listeler.
+fn candidate_files(folders: &[String]) -> Vec<(String, &str)> {
+    let mut out = Vec::new();
     for root in folders {
         let base = dir_path(root);
         if !Path::new(base).is_dir() {
@@ -151,23 +157,79 @@ pub fn scan_folders(folders: &[String]) -> Vec<Photo> {
             if path.contains("/.") || !is_image_file(&path) {
                 continue;
             }
-            let Ok(meta) = fs::metadata(&path) else {
-                continue;
-            };
-            let dt = exif::date_only(Path::new(&path)).unwrap_or_else(|| modified_local(&meta));
-            let (w, h) = qt::read_image_size(&path);
-            out.push(Photo {
-                folder: absolute_dir(&path),
-                name: file_name(&path).to_owned(),
-                size: meta.len(),
-                root: root.clone(),
-                path,
-                dt,
-                width: if w > 0 { w } else { 4 },
-                height: if h > 0 { h } else { 3 },
-            });
+            out.push((path, root.as_str()));
         }
     }
+    out
+}
+
+/// Tek dosyanın bilgisi (EXIF tarihi, boyut, Qt'den görsel boyutu). Okunamayan dosya `None`.
+fn read_photo(path: String, root: &str) -> Option<Photo> {
+    let meta = fs::metadata(&path).ok()?;
+    let dt = exif::date_only(Path::new(&path)).unwrap_or_else(|| modified_local(&meta));
+    let (w, h) = qt::read_image_size(&path);
+    Some(Photo {
+        folder: absolute_dir(&path),
+        name: file_name(&path).to_owned(),
+        size: meta.len(),
+        root: root.to_owned(),
+        path,
+        dt,
+        width: if w > 0 { w } else { 4 },
+        height: if h > 0 { h } else { 3 },
+    })
+}
+
+/// [`scan_folders`] ile aynı sonucu verir; dosyalar birkaç iş parçacığında okunur.
+///
+/// * `progress`: o ana kadar okunan dosya sayısı (herhangi bir iş parçacığından, sık çağrılır).
+/// * `cancelled`: `true` dönerse tarama bırakılır ve boş liste gelir.
+///
+/// Dosya başına iş bağımsız olduğundan sonuç, sıralamadan önce bulunuş sırasına geri alınır; böylece
+/// eşit tarihli ve aynı yollu girdilerin (iç içe kökler) sırası tek iş parçacıklı taramayla aynı kalır.
+pub fn scan_folders_with(
+    folders: &[String],
+    progress: &(dyn Fn(usize) + Sync),
+    cancelled: &(dyn Fn() -> bool + Sync),
+) -> Vec<Photo> {
+    let files = candidate_files(folders);
+    let next = AtomicUsize::new(0);
+    let done = AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .min(8)
+        .min(files.len().max(1));
+    let work = || {
+        let mut local: Vec<(usize, Photo)> = Vec::new();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= files.len() || cancelled() {
+                break;
+            }
+            let (path, root) = &files[i];
+            if let Some(p) = read_photo(path.clone(), root) {
+                local.push((i, p));
+            }
+            progress(done.fetch_add(1, Ordering::Relaxed) + 1);
+        }
+        local
+    };
+    let mut indexed: Vec<(usize, Photo)> = if workers <= 1 {
+        work()
+    } else {
+        std::thread::scope(|s| {
+            let handles: Vec<_> = (0..workers).map(|_| s.spawn(work)).collect();
+            handles
+                .into_iter()
+                .flat_map(|h| h.join().unwrap_or_default())
+                .collect()
+        })
+    };
+    if cancelled() {
+        return Vec::new();
+    }
+    indexed.sort_by_key(|(i, _)| *i);
+    let mut out: Vec<Photo> = indexed.into_iter().map(|(_, p)| p).collect();
     out.sort_by(|a, b| {
         instant_ms(&b.dt)
             .cmp(&instant_ms(&a.dt))
@@ -192,7 +254,10 @@ const MONTHS: [&str; 12] = [
 ];
 
 /// mode: "years" | "months" | "days" (başka her değer "months" gibi davranır).
-pub fn group_photos<'a>(photos: &'a [Photo], mode: &str) -> Vec<Group<'a>> {
+pub fn group_photos<'a, I>(photos: I, mode: &str) -> Vec<Group<'a>>
+where
+    I: IntoIterator<Item = &'a Photo>,
+{
     let label_of = |d: &NaiveDateTime| -> String {
         let month = MONTHS[d.month0() as usize];
         match mode {
