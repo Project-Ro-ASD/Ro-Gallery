@@ -1,0 +1,42 @@
+{
+    "filters": {
+        "album:é": [
+        ],
+        "album:tests/parity/fixtures/yok": [
+        ],
+        "deleted": [
+        ],
+        "favorites": [
+        ],
+        "library": [
+        ],
+        "photos": [
+        ],
+        "source:é": [
+        ],
+        "source:tests/parity/fixtures/yok": [
+        ],
+        "util:360": [
+        ],
+        "util:live": [
+        ],
+        "util:panoramas": [
+        ],
+        "util:screenshots": [
+        ],
+        "videos": [
+        ]
+    },
+    "groups": {
+        "days": [
+        ],
+        "months": [
+        ],
+        "years": [
+        ]
+    },
+    "photos": [
+    ],
+    "search": {
+    }
+}

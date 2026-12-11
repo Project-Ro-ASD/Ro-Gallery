@@ -1,0 +1,54 @@
+{
+    "filters": {
+        "album:INI]": [
+        ],
+        "album:KÖK...": [
+        ],
+        "album:METİN]...": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:日本語": [
+        ],
+        "deleted": [
+        ],
+        "favorites": [
+        ],
+        "library": [
+        ],
+        "photos": [
+        ],
+        "source:INI]": [
+        ],
+        "source:KÖK...": [
+        ],
+        "source:METİN]...": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:日本語": [
+        ],
+        "util:360": [
+        ],
+        "util:live": [
+        ],
+        "util:panoramas": [
+        ],
+        "util:screenshots": [
+        ],
+        "videos": [
+        ]
+    },
+    "groups": {
+        "days": [
+        ],
+        "months": [
+        ],
+        "years": [
+        ]
+    },
+    "photos": [
+    ],
+    "search": {
+    }
+}

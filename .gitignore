@@ -25,3 +25,6 @@ __pycache__/
 .codex/
 .agents/
 .aws/
+
+# Eşlik kaydı çalıştırması sırasında yazılan geçici ayar dosyası.
+/cikti.ini

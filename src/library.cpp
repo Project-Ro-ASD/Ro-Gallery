@@ -155,6 +155,20 @@ QVector<Photo> applyFilter(const QVector<Photo>& photos, const QString& kind,
     return out;
 }
 
+QVector<Photo> applySearch(const QVector<Photo>& photos, const QString& text)
+{
+    if (text.isEmpty())
+        return photos;
+    const QString s = text.toLower();
+    QVector<Photo> out;
+    out.reserve(photos.size());
+    for (const Photo& p : photos) {
+        if (p.name.toLower().contains(s) || p.folder.toLower().contains(s))
+            out.append(p);
+    }
+    return out;
+}
+
 } // namespace library
 
 LibraryScanner::LibraryScanner(QObject* parent)

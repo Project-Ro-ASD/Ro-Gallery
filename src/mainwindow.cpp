@@ -251,16 +251,7 @@ void MainWindow::refreshView()
 
     viewPhotos_ = library::applyFilter(allPhotos_, filterKind_, filterValue_, fav, del);
 
-    if (!searchText_.isEmpty()) {
-        const QString s = searchText_.toLower();
-        QVector<Photo> filtered;
-        filtered.reserve(viewPhotos_.size());
-        for (const Photo& p : viewPhotos_) {
-            if (p.name.toLower().contains(s) || p.folder.toLower().contains(s))
-                filtered.append(p);
-        }
-        viewPhotos_ = filtered;
-    }
+    viewPhotos_ = library::applySearch(viewPhotos_, searchText_);
 
     content_->grid->setRowHeight(settings_.rowHeight());
     content_->grid->setGroups(library::groupPhotos(viewPhotos_, settings_.grouping()));

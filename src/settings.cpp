@@ -9,6 +9,12 @@ Settings::Settings()
     loadSets();
 }
 
+Settings::Settings(const QString& iniPath)
+    : s_(iniPath, QSettings::IniFormat)
+{
+    loadSets();
+}
+
 void Settings::loadSets()
 {
     const QStringList fav = s_.value(QStringLiteral("photos/favorites")).toStringList();

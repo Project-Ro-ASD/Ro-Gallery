@@ -13,6 +13,8 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 qt_add_executable(ro-gallery
     src/main.cpp
+    src/cli.h
+    src/cli.cpp
     src/theme.h
     src/theme.cpp
     src/icons.h

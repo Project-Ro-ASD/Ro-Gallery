@@ -1,0 +1,15 @@
+{"name": "kitaplik-iki-kok-ayarli", "args": ["--dump-library", "--settings", "tests/parity/settings/normal.ini", "--search", "yaz", "--search", "FOTOĞRAF", "--search", "screenshot", "--search", "kok-b", "--search", "İ", "--search", "ı", "--search", "xyz", "tests/parity/fixtures/kok-a", "tests/parity/fixtures/kok-b"]}
+{"name": "kitaplik-tek-kok", "args": ["--dump-library", "tests/parity/fixtures/kok-a"]}
+{"name": "kitaplik-kok-sirasi-ters", "args": ["--dump-library", "tests/parity/fixtures/kok-b", "tests/parity/fixtures/kok-a"]}
+{"name": "kitaplik-olmayan-kok", "args": ["--dump-library", "tests/parity/fixtures/yok", "tests/parity/fixtures/kok-b"]}
+{"name": "kitaplik-ayar-olmayan-dosya", "args": ["--dump-library", "--settings", "tests/parity/settings/yok.ini", "tests/parity/fixtures/kok-b"]}
+{"name": "kitaplik-arguman-yok", "args": ["--dump-library"]}
+{"name": "kitaplik-eksik-deger", "args": ["--dump-library", "--settings"]}
+{"name": "ayar-normal", "args": ["--dump-settings", "tests/parity/settings/normal.ini", "cikti.ini"]}
+{"name": "ayar-ozel", "args": ["--dump-settings", "tests/parity/settings/ozel.ini", "cikti.ini"]}
+{"name": "ayar-bos", "args": ["--dump-settings", "tests/parity/settings/bos.ini", "cikti.ini"]}
+{"name": "ayar-olmayan", "args": ["--dump-settings", "tests/parity/settings/yok.ini", "cikti.ini"]}
+{"name": "ayar-eksik-arguman", "args": ["--dump-settings", "tests/parity/settings/normal.ini"]}
+{"name": "exif-tarihleri", "args": ["--exif-date", "tests/parity/fixtures/kok-a/2024-yaz/aksam.jpg", "tests/parity/fixtures/kok-a/2024-yaz/plaj.jpg", "tests/parity/fixtures/kok-a/dijital.jpg", "tests/parity/fixtures/kok-a/gecersiz-tarih.jpg", "tests/parity/fixtures/kok-a/exifsiz.jpg", "tests/parity/fixtures/kok-a/dondurulmus.jpg", "tests/parity/fixtures/kok-a/BUYUK.JPG", "tests/parity/fixtures/kok-a/bozuk.jpg", "tests/parity/fixtures/kok-b/fotoğraf ç.jpg", "tests/parity/fixtures/kok-b/dikey.jpg", "tests/parity/fixtures/kok-a/panorama.png", "yok.jpg"]}
+{"name": "exif-arguman-yok", "args": ["--exif-date"]}
+{"name": "gorsel-uzantilari", "args": ["--is-image", "a.jpg", "b.JPEG", "c.Png", "d.heic", "e.HEIF", "f.avif", "g.jxl", "h.raw", "i.dng", "j.svg", "k.ico", "l.tif", "m.tiff", "n.bmp", "o.gif", "p.webp", "q.mp4", "r.txt", "noktasiz", ".jpg", "s.jpg.txt", "t.", "ğ.JPG"]}

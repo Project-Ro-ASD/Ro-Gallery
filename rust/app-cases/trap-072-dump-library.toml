@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-library", "日本語", "tests/parity/fixtures/kok-b"]
+status.code = 0
+fs.sandbox = true

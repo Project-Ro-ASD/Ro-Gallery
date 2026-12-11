@@ -1,0 +1,54 @@
+{
+    "filters": {
+        "album:INI]": [
+        ],
+        "album:METİN]...": [
+        ],
+        "album:[--search": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:İstanbul": [
+        ],
+        "deleted": [
+        ],
+        "favorites": [
+        ],
+        "library": [
+        ],
+        "photos": [
+        ],
+        "source:INI]": [
+        ],
+        "source:METİN]...": [
+        ],
+        "source:[--search": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:İstanbul": [
+        ],
+        "util:360": [
+        ],
+        "util:live": [
+        ],
+        "util:panoramas": [
+        ],
+        "util:screenshots": [
+        ],
+        "videos": [
+        ]
+    },
+    "groups": {
+        "days": [
+        ],
+        "months": [
+        ],
+        "years": [
+        ]
+    },
+    "photos": [
+    ],
+    "search": {
+    }
+}

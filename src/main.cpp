@@ -4,6 +4,7 @@
 #include <QFontInfo>
 #include <QTimer>
 
+#include "cli.h"
 #include "icons.h"
 #include "library.h"
 #include "mainwindow.h"
@@ -11,6 +12,10 @@
 
 int main(int argc, char** argv)
 {
+    // Arayüzsüz eşlik komutları ekran açmadan çalışır.
+    if (const int rc = runParityCli(argc, argv); rc >= 0)
+        return rc;
+
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("ro-gallery"));
     QApplication::setApplicationDisplayName(QStringLiteral("Ro-Gallery"));

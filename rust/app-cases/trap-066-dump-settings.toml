@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-settings", "日本語", "ÇIKIŞ.ini"]
+status.code = 0
+fs.sandbox = true

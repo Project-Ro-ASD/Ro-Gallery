@@ -10,6 +10,8 @@ class Settings
 {
 public:
     Settings();
+    // Belirli bir INI dosyası (yalnız komut satırı eşlik kaydı için).
+    explicit Settings(const QString& iniPath);
 
     // Taranacak klasörler (home altındaki seçili klasörler)
     QStringList folders() const;

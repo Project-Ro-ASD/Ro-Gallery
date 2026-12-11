@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-settings", "tests/parity/settings/normal.ini", "héllo wörld"]
+status.code = 0
+fs.sandbox = true

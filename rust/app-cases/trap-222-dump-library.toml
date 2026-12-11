@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-library", "👨‍👩‍👧 family", "tests/parity/fixtures/kok-a"]
+status.code = 0
+fs.sandbox = true

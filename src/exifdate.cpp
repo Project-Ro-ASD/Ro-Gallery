@@ -78,7 +78,7 @@ QString parseExif(const uchar* base, qint64 len)
 
 } // namespace
 
-QDateTime exifDate(const QString& filePath)
+QDateTime exifDateOnly(const QString& filePath)
 {
     QFile f(filePath);
     if (f.open(QIODevice::ReadOnly)) {
@@ -119,5 +119,11 @@ QDateTime exifDate(const QString& filePath)
             }
         }
     }
-    return QFileInfo(filePath).lastModified();
+    return {};
+}
+
+QDateTime exifDate(const QString& filePath)
+{
+    const QDateTime dt = exifDateOnly(filePath);
+    return dt.isValid() ? dt : QFileInfo(filePath).lastModified();
 }

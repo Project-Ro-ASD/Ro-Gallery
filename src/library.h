@@ -54,6 +54,9 @@ QVector<Photo> applyFilter(const QVector<Photo>& photos, const QString& kind,
                            const QString& value, const QSet<QString>& favorites,
                            const QSet<QString>& deleted);
 
+// Dosya adında veya klasör yolunda (büyük/küçük harf duyarsız) arar; boş metin hepsini döndürür.
+QVector<Photo> applySearch(const QVector<Photo>& photos, const QString& text);
+
 } // namespace library
 
 // Arka planda tarama yapan tarayıcı (arayüzü kilitlemez).
