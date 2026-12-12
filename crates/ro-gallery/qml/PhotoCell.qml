@@ -1,0 +1,74 @@
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.ro.theme as RoTheme
+
+// Izgaradaki tek fotoğraf hücresi. Küçük resim freedesktop önbelleğindeki PNG dosyasıdır;
+// kaynak boşsa (henüz hazır değil) yalnızca yer tutucu görünür.
+Item {
+    id: cell
+
+    property var gallery
+    property int photoIndex: -1
+    property string thumb: ""
+    property real dpr: 1
+    readonly property bool current: gallery.currentIndex === photoIndex
+    readonly property bool hovered: hover.hovered
+
+    signal activated(bool open)
+    signal menuRequested()
+
+    Rectangle {
+        anchors.fill: parent
+        radius: RoTheme.RoTokens.radiusSm
+        color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor,
+                                                       Kirigami.Theme.textColor,
+                                                       RoTheme.RoTokens.opacityMixCard)
+    }
+
+    Image {
+        anchors.fill: parent
+        source: cell.thumb
+        asynchronous: true
+        fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(cell.width * cell.dpr, cell.height * cell.dpr)
+    }
+
+    CornerMask {
+        anchors.fill: parent
+        radius: RoTheme.RoTokens.radiusSm
+        maskColor: Kirigami.Theme.backgroundColor
+    }
+
+    // Üzerine gelme: metin renginin hafif tonu ve ince çerçeve.
+    Rectangle {
+        anchors.fill: parent
+        visible: cell.hovered && !cell.current
+        radius: RoTheme.RoTokens.radiusSm
+        color: Qt.alpha(Kirigami.Theme.textColor, RoTheme.RoTokens.opacityHover)
+        border.width: RoTheme.RoTokens.spaceXs / 2
+        border.color: Qt.alpha(Kirigami.Theme.textColor, RoTheme.RoTokens.opacityTaskNormalLine)
+    }
+
+    // Geçerli öğe: vurgu rengiyle daha kalın halka.
+    Rectangle {
+        anchors.fill: parent
+        visible: cell.current
+        radius: RoTheme.RoTokens.radiusSm
+        color: "transparent"
+        border.width: RoTheme.RoTokens.spaceXs
+        border.color: Kirigami.Theme.highlightColor
+    }
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+    }
+    TapHandler {
+        onTapped: cell.activated(false)
+        onDoubleTapped: cell.activated(true)
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: cell.menuRequested()
+    }
+}

@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-settings", "straße"]
+status.code = 2
+fs.sandbox = true

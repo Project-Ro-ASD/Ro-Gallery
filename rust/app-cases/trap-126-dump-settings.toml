@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-settings", "ılık ırmak"]
+status.code = 2
+fs.sandbox = true

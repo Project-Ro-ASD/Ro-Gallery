@@ -1,0 +1,54 @@
+{
+    "filters": {
+        "album:KÖK...": [
+        ],
+        "album:METİN]...": [
+        ],
+        "album:[--search": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:héllo wörld": [
+        ],
+        "deleted": [
+        ],
+        "favorites": [
+        ],
+        "library": [
+        ],
+        "photos": [
+        ],
+        "source:KÖK...": [
+        ],
+        "source:METİN]...": [
+        ],
+        "source:[--search": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:héllo wörld": [
+        ],
+        "util:360": [
+        ],
+        "util:live": [
+        ],
+        "util:panoramas": [
+        ],
+        "util:screenshots": [
+        ],
+        "videos": [
+        ]
+    },
+    "groups": {
+        "days": [
+        ],
+        "months": [
+        ],
+        "years": [
+        ]
+    },
+    "photos": [
+    ],
+    "search": {
+    }
+}

@@ -11,12 +11,12 @@ OUTDIR="${3:-}"
 [[ "$(uname -m)" == "$ARCH" ]] || { echo "Build on the requested native architecture" >&2; exit 1; }
 # CI containers start with only rpm and python3. Local builds never install packages.
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-    dnf install -y rpm-build gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtimageformats python3 desktop-file-utils
+    dnf install -y rpm-build cargo-rpm-macros rust cargo gcc-c++ pkgconf-pkg-config qt6-qtbase-devel \
+        qt6-qtdeclarative-devel qt6-qtimageformats python3 desktop-file-utils appstream
 fi
 mkdir -p "$OUTDIR"
 OUTDIR="$(realpath "$OUTDIR")"
 [[ -z "$(find "$OUTDIR" -mindepth 1 -maxdepth 1 -print -quit)" ]] || { echo "Output directory must be empty" >&2; exit 1; }
-export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
 WORK="$(mktemp -d /tmp/ro-gallery-rpm.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,tmp}
@@ -24,9 +24,18 @@ mkdir -p "$WORK"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,tmp}
 tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner \
     --transform="s|^|ro-gallery-$VERSION/|" \
     -czf "$WORK/SOURCES/ro-gallery-$VERSION.tar.gz" \
-    CMakeLists.txt LICENSE README.md src assets data tests ro-gallery.desktop packaging/ro-gallery.spec
+    --exclude=.qmlls.ini --exclude=__pycache__ \
+    Cargo.toml Cargo.lock crates LICENSE README.md assets data tests rust ro-gallery.desktop \
+    packaging/ro-gallery.spec
+# Rust crates are vendored here (network needed only now); rpmbuild then builds offline.
+mkdir -p "$WORK/vendor-src"
+cargo vendor --locked --versioned-dirs "$WORK/vendor-src/vendor" >/dev/null
+tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner \
+    -C "$WORK/vendor-src" -cJf "$WORK/SOURCES/ro-gallery-$VERSION-vendor.tar.xz" vendor
+rm -rf "$WORK/vendor-src"
 sed "s/^Version:.*/Version:        $VERSION/" packaging/ro-gallery.spec > "$WORK/SPECS/ro-gallery.spec"
-rpmbuild -ba --define "_topdir $WORK" --define "_tmppath $WORK/tmp" --define 'dist .fc44' \
+# RPM_BUILD_NCPUS limits parallel jobs (Rust and Qt builds are memory hungry).
+rpmbuild -ba --define "_smp_build_ncpus ${RPM_BUILD_NCPUS:-2}" --define "_topdir $WORK" --define "_tmppath $WORK/tmp" --define 'dist .fc44' \
     "$WORK/SPECS/ro-gallery.spec"
 # debug subpackages are disabled: only the declared package and its SRPM are exported.
 mapfile -t PACKAGES < <(find "$WORK/RPMS" "$WORK/SRPMS" -type f -name '*.rpm' | sort)

@@ -1,0 +1,272 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import org.kde.kirigami as Kirigami
+import org.ro.theme as RoTheme
+
+// Tek fotoğraf görüntüleyici. Önce pencere boyutunda (× DPR) çözülür; yalnızca sığdırmanın ötesine
+// yakınlaşılınca tam çözünürlük yüklenir. Komşu fotoğraflar önceden çözülür, sayfadan çıkınca bırakılır.
+FocusScope {
+    id: viewer
+
+    property var gallery
+    readonly property real dpr: Screen.devicePixelRatio
+    readonly property bool deletedView: gallery.filterKind === "deleted"
+
+    // Görselin doğal boyutu (yönlendirmesi uygulanmış, cihaz pikseli).
+    readonly property real nw: Math.max(1, gallery.viewerWidth)
+    readonly property real nh: Math.max(1, gallery.viewerHeight)
+    readonly property real fitMargin: RoTheme.RoTokens.spaceXl * 2
+    // Düşük çözünürlüklü yükleme kutusu: pencere boyutu × DPR, 256 px adımlarla (yeniden boyutlamada sık yükleme olmasın).
+    readonly property size lowSize: Qt.size(Math.ceil(width * dpr / 256) * 256,
+                                            Math.ceil(height * dpr / 256) * 256)
+
+    // Yakınlaştırma: 1 = %100 (görsel pikseli başına bir cihaz pikseli).
+    property real zoom: 1
+    property real panX: 0
+    property real panY: 0
+    property bool fitted: true
+    readonly property real fitZoom: Math.min(1,
+        (area.width - 2 * fitMargin) * dpr / nw, (area.height - 2 * fitMargin) * dpr / nh)
+    readonly property real lowRatio: low.status === Image.Ready && low.implicitWidth > 0
+                                     ? Math.min(1, low.implicitWidth / nw) : 1
+    readonly property bool needFull: zoom > lowRatio * 1.02 && lowRatio < 0.999
+
+    function fit() {
+        zoom = Math.max(0.05, fitZoom)
+        panX = 0
+        panY = 0
+        fitted = true
+    }
+    function actualSize() {
+        zoom = 1
+        panX = 0
+        panY = 0
+        fitted = false
+    }
+    function zoomAt(px, py, factor) {
+        const s0 = zoom / dpr
+        const ix = (px - (area.width / 2 + panX)) / s0
+        const iy = (py - (area.height / 2 + panY)) / s0
+        zoom = Math.max(0.05, Math.min(16, zoom * factor))
+        const s1 = zoom / dpr
+        panX = px - ix * s1 - area.width / 2
+        panY = py - iy * s1 - area.height / 2
+        fitted = false
+    }
+    function zoomCenter(factor) { zoomAt(area.width / 2, area.height / 2, factor) }
+
+    onFitZoomChanged: if (fitted) fit()
+    Connections {
+        target: viewer.gallery
+        function onViewerUrlChanged() { viewer.fit() }
+        function onViewerWidthChanged() { if (viewer.fitted) viewer.fit() }
+    }
+    Component.onCompleted: {
+        fit()
+        forceActiveFocus()
+    }
+
+    Keys.onPressed: event => {
+        switch (event.key) {
+        case Qt.Key_Escape: gallery.closeViewer(); break
+        case Qt.Key_Left: gallery.navigateViewer(-1); break
+        case Qt.Key_Right: gallery.navigateViewer(1); break
+        case Qt.Key_Plus:
+        case Qt.Key_Equal: zoomCenter(1.25); break
+        case Qt.Key_Minus: zoomCenter(0.8); break
+        case Qt.Key_F: gallery.viewerToggleFavorite(); break
+        case Qt.Key_Delete: gallery.viewerDeleteOrRestore(); break
+        default: return
+        }
+        event.accepted = true
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.margins: RoTheme.RoTokens.spaceMd
+            spacing: RoTheme.RoTokens.spaceMd
+
+            QQC2.Label {
+                text: viewer.gallery.viewerName
+                font.weight: Font.DemiBold
+                elide: Text.ElideMiddle
+                Layout.maximumWidth: viewer.width / 2
+            }
+            DimLabel {
+                text: viewer.gallery.viewerMeta
+                Layout.fillWidth: true
+            }
+            QQC2.ToolButton {
+                icon.name: "window-close-symbolic"
+                onClicked: viewer.gallery.closeViewer()
+                QQC2.ToolTip.text: "Kapat (Esc)"
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.margins: RoTheme.RoTokens.spaceSm
+            spacing: RoTheme.RoTokens.spaceSm
+
+            QQC2.RoundButton {
+                icon.name: "go-previous-symbolic"
+                Layout.alignment: Qt.AlignVCenter
+                onClicked: viewer.gallery.navigateViewer(-1)
+            }
+
+            Item {
+                id: area
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                Item {
+                    id: stage
+                    width: viewer.nw * viewer.zoom / viewer.dpr
+                    height: viewer.nh * viewer.zoom / viewer.dpr
+                    x: area.width / 2 + viewer.panX - width / 2
+                    y: area.height / 2 + viewer.panY - height / 2
+
+                    // Çözülene kadar önbellekteki küçük resim görünür.
+                    Image {
+                        anchors.fill: parent
+                        source: low.status === Image.Ready ? "" : viewer.gallery.viewerThumb
+                        asynchronous: true
+                        autoTransform: true
+                    }
+                    Image {
+                        id: low
+                        anchors.fill: parent
+                        source: viewer.gallery.viewerUrl
+                        asynchronous: true
+                        autoTransform: true
+                        fillMode: Image.Stretch
+                        sourceSize: viewer.lowSize
+                    }
+                    Image {
+                        id: full
+                        anchors.fill: parent
+                        source: viewer.needFull ? viewer.gallery.viewerUrl : ""
+                        asynchronous: true
+                        autoTransform: true
+                        fillMode: Image.Stretch
+                        sourceSize: Qt.size(0, 0)
+                        visible: status === Image.Ready
+                    }
+                }
+
+                // Komşu fotoğraflar: görünmez ama çözülür; önbellekte hazır beklerler.
+                Image {
+                    visible: false
+                    source: viewer.gallery.viewerPrev
+                    asynchronous: true
+                    autoTransform: true
+                    sourceSize: viewer.lowSize
+                }
+                Image {
+                    visible: false
+                    source: viewer.gallery.viewerNext
+                    asynchronous: true
+                    autoTransform: true
+                    sourceSize: viewer.lowSize
+                }
+
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: event => viewer.zoomAt(point.position.x, point.position.y,
+                                                    Math.pow(1.0016, event.angleDelta.y))
+                }
+                DragHandler {
+                    id: drag
+                    target: null
+                    property point last
+                    onActiveChanged: if (active) last = centroid.position
+                    onCentroidChanged: {
+                        if (!active)
+                            return
+                        viewer.panX += centroid.position.x - last.x
+                        viewer.panY += centroid.position.y - last.y
+                        last = centroid.position
+                        viewer.fitted = false
+                    }
+                    cursorShape: active ? Qt.ClosedHandCursor : Qt.ArrowCursor
+                }
+                TapHandler {
+                    onDoubleTapped: viewer.fitted ? viewer.actualSize() : viewer.fit()
+                }
+            }
+
+            QQC2.RoundButton {
+                icon.name: "go-next-symbolic"
+                Layout.alignment: Qt.AlignVCenter
+                onClicked: viewer.gallery.navigateViewer(1)
+            }
+        }
+    }
+
+    // Alt araç çubuğu: yüzer, camsı yüzey.
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: RoTheme.RoTokens.spaceLg
+        implicitWidth: tools.implicitWidth + 2 * RoTheme.RoTokens.spaceSm
+        implicitHeight: tools.implicitHeight + 2 * RoTheme.RoTokens.spaceSm
+        width: implicitWidth
+        height: implicitHeight
+        radius: RoTheme.RoTokens.radiusLg
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, RoTheme.RoTokens.opacityGlassStrong)
+        border.width: RoTheme.RoTokens.borderWidth
+        border.color: Qt.alpha(Kirigami.Theme.textColor, RoTheme.RoTokens.opacityFrameEdge)
+
+        RowLayout {
+            id: tools
+            anchors.centerIn: parent
+            spacing: RoTheme.RoTokens.spaceXs
+
+            QQC2.ToolButton {
+                icon.name: "zoom-out-symbolic"
+                onClicked: viewer.zoomCenter(0.8)
+            }
+            QQC2.Label {
+                text: Math.round(viewer.zoom * 100) + "%"
+                horizontalAlignment: Text.AlignHCenter
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 3
+            }
+            QQC2.ToolButton {
+                icon.name: "zoom-in-symbolic"
+                onClicked: viewer.zoomCenter(1.25)
+            }
+            QQC2.Button {
+                text: "Sığdır"
+                flat: true
+                onClicked: viewer.fit()
+            }
+            QQC2.ToolButton {
+                icon.name: viewer.gallery.viewerFavorite ? "starred-symbolic" : "non-starred-symbolic"
+                icon.color: viewer.gallery.viewerFavorite ? Kirigami.Theme.highlightColor
+                                                          : Kirigami.Theme.textColor
+                onClicked: viewer.gallery.viewerToggleFavorite()
+                QQC2.ToolTip.text: "Favorilere ekle (F)"
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
+            QQC2.Button {
+                text: viewer.deletedView ? "Geri Yükle" : "Sil"
+                icon.name: viewer.deletedView ? "edit-undo-symbolic" : "edit-delete-symbolic"
+                flat: true
+                onClicked: viewer.gallery.viewerDeleteOrRestore()
+                QQC2.ToolTip.text: viewer.deletedView ? "Geri yükle" : "Sil (Del)"
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
+        }
+    }
+}

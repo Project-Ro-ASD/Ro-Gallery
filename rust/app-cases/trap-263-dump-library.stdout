@@ -1,0 +1,54 @@
+{
+    "filters": {
+        "album:INI]": [
+        ],
+        "album:KÖK...": [
+        ],
+        "album:[--search": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:é": [
+        ],
+        "deleted": [
+        ],
+        "favorites": [
+        ],
+        "library": [
+        ],
+        "photos": [
+        ],
+        "source:INI]": [
+        ],
+        "source:KÖK...": [
+        ],
+        "source:[--search": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:é": [
+        ],
+        "util:360": [
+        ],
+        "util:live": [
+        ],
+        "util:panoramas": [
+        ],
+        "util:screenshots": [
+        ],
+        "videos": [
+        ]
+    },
+    "groups": {
+        "days": [
+        ],
+        "months": [
+        ],
+        "years": [
+        ]
+    },
+    "photos": [
+    ],
+    "search": {
+    }
+}

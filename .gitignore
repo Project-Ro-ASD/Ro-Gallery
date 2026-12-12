@@ -25,3 +25,11 @@ __pycache__/
 .codex/
 .agents/
 .aws/
+
+# Eşlik kaydı çalıştırması sırasında yazılan geçici ayar dosyası.
+/cikti.ini
+
+# Cargo çıktısı.
+/target/
+# cxx-qt-build'in qmlls için ürettiği dosya.
+/crates/ro-gallery/.qmlls.ini

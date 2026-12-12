@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-library", "tests/parity/fixtures/yok", "é"]
+status.code = 0
+fs.sandbox = true

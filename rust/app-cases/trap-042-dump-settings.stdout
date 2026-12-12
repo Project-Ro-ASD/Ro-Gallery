@@ -1,0 +1,17 @@
+{
+    "deleted": [
+        "tests/parity/fixtures/kok-a/2024-yaz/plaj.jpg",
+        "tests/parity/fixtures/kok-a/exifsiz.jpg"
+    ],
+    "favorites": [
+        "tests/parity/fixtures/kok-a/2024-yaz/plaj.jpg",
+        "tests/parity/fixtures/kok-a/panorama.png",
+        "tests/parity/fixtures/kok-b/fotoğraf ç.jpg"
+    ],
+    "folders": [
+        "tests/parity/fixtures/kok-a",
+        "tests/parity/fixtures/kok-b"
+    ],
+    "grouping": "days",
+    "rowHeight": 220
+}

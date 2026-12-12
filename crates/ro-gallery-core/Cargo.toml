@@ -1,0 +1,16 @@
+[package]
+name = "ro-gallery-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Ro-Gallery çekirdeği: tarama, EXIF tarihi, gruplama, süzgeçler, arama ve eşlik komutları"
+build = "build.rs"
+
+[dependencies]
+chrono.workspace = true
+cxx.workspace = true
+
+[build-dependencies]
+cxx-build.workspace = true

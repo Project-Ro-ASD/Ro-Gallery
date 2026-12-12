@@ -1,7 +1,7 @@
 # Ro-Gallery
 
-Ro-ASD için C++17 ve Qt 6 Widgets ile geliştirilen yerel fotoğraf kitaplığı ve
-görüntüleyici. Proje geliştirme aşamasındadır; henüz Ro-Repo üzerinden yayınlanmaz.
+Ro-ASD için Rust ile, Qt Quick ve Kirigami arayüzüyle (cxx-qt) geliştirilen yerel
+fotoğraf kitaplığı ve görüntüleyici. Görünümü Ro tema kurallarına uyar. Proje geliştirme aşamasındadır; henüz Ro-Repo üzerinden yayınlanmaz.
 
 Fotoğrafları seçilen klasörlerden tarar, tarihe göre gruplar, dosya adına göre
 arar ve favorilere ekler. Görüntüleyicide yakınlaştırma, kaydırma ve klavye ile
@@ -11,22 +11,25 @@ kaynak klasöre kopyalar. Video ve bazı yardımcı gezinme öğeleri henüz uyg
 ## Fedora 44 üzerinde geliştirme
 
 ```bash
-sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtimageformats \
-    python3 desktop-file-utils appstream rpm-build
+sudo dnf install cargo rust rustfmt clippy gcc-c++ pkgconf-pkg-config qt6-qtbase-devel \
+    qt6-qtdeclarative-devel qt6-qtimageformats qt6-qtsvg kf6-kirigami kf6-qqc2-desktop-style \
+    ro-theme python3 desktop-file-utils appstream rpm-build cargo-rpm-macros
 ./run.sh
 ```
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
-./build/ro-gallery
+cargo build --release --locked
+cargo test --workspace --release --locked
+python3 tests/parity/replay.py target/release/ro-gallery
+./target/release/ro-gallery
 ```
 
-Desteklenen görüntü biçimleri kurulu Qt görüntü eklentilerine bağlıdır.
-`./install.sh` uygulamayı mevcut kullanıcı için `~/.local` altına kurar.
-Paket kurulumunda CMake, `/usr` öneki ve `DESTDIR` kullanılır; derleme sırasında
-kullanıcının ev dizinine veya sistemine dosya yüklenmez.
+Arayüz `org.ro.theme` QML modülünü `/usr/share/ro-theme/qml` altında arar (`ro-theme`
+paketi). Paket kurulu değilse bir Ro-Theme çalışma kopyası
+`QML_IMPORT_PATH=…/Ro-Theme/platform/qml` ile verilebilir. Desteklenen görüntü
+biçimleri kurulu Qt görüntü eklentilerine bağlıdır. `./install.sh` uygulamayı mevcut
+kullanıcı için `~/.local` altına kurar. Derleme sırasında kullanıcının ev dizinine veya
+sistemine dosya yüklenmez.
 
 ## Kullanım
 
@@ -42,7 +45,7 @@ Silme işlemi dosyayı fiziksel olarak silmez veya sistem çöp kutusuna taşım
 | Veri | Varsayılan konum |
 | --- | --- |
 | Ayarlar, kaynaklar ve favoriler | `~/.config/Ro-ASD/ro-gallery.ini` |
-| Küçük resim önbelleği | `~/.cache/ro-gallery/thumbs/` |
+| Küçük resim önbelleği | `~/.cache/thumbnails/` (freedesktop ortak önbelleği) |
 
 XDG ortam değişkenleri desteklenir. Önceki prototipin ayarları otomatik taşınmaz.
 
@@ -50,7 +53,7 @@ XDG ortam değişkenleri desteklenir. Önceki prototipin ayarları otomatik taş
 
 ```bash
 bash tools/project-ci
-bash tools/build-rpm 0.1.0 x86_64 "$PWD/release-rpms"
+bash tools/build-rpm 0.2.0 x86_64 "$PWD/release-rpms"
 ```
 
 RPM derlemesi Fedora 44 üzerinde, hedef mimaride çalıştırılır; `x86_64` ve
@@ -59,8 +62,14 @@ ikili RPM'si ve ona karşılık gelen SRPM üretir. Yerel araçlar paket yüklem
 CI konteynerlerinde bağımlılıklar otomatik kurulur.
 
 GitHub CI'nin sabit sonuç kontrolü **ro-app-gate** olarak korunur.
-`tools/project-ci` sözleşme, masaüstü/AppStream doğrulaması, derleme, izole
-uygulama açılış testi ve geçici dizine kurulum kontrolünü çalıştırır.
+`tools/project-ci` sözleşme, masaüstü/AppStream doğrulaması, `cargo fmt`, `clippy`,
+derleme, birim testleri, kayıtlı eşlik vakalarının tekrar oynatılması, Ro tema
+denetimi ve izole uygulama açılış testini çalıştırır. Tema denetimi ve QML modülü
+için Ro-Theme sabit bir etiketten (`v2.0.6`) alınır; `RO_THEME_DIR` ile yerel bir
+çalışma kopyası verilebilir.
+
+RPM, Rust kasalarını SRPM içindeki vendor arşivinden ağsız derler. `%check`
+aşamasında birim testleri ve eşlik kaydı çalışır.
 Testler kişisel fotoğrafları veya mevcut kullanıcı ayarlarını okumaz.
 
 `vX.Y.Z` etiketi mevcut sürüm iş akışını başlatır: iki mimari için Fedora 44
@@ -74,13 +83,15 @@ Etiket oluşturmak yayın işlemidir; geliştirme aktarımı için etiket gerekm
 
 | Dizin / dosya | Görev |
 | --- | --- |
-| `src/` | Qt arayüzü, kitaplık, ayarlar ve küçük resim önbelleği |
+| `crates/ro-gallery-core/` | Kitaplık çekirdeği: tarama, EXIF tarihi, gruplama, süzgeçler, arama ([ayrıntı](crates/README.md)) |
+| `crates/ro-gallery/` | Uygulama: QML arayüzü, denetleyici, küçük resim hattı |
+| `rust/app-cases/` | C++ sürümünden kaydedilmiş davranış ([ayrıntı](tests/parity/README.md)) |
 | `assets/ro-gallery.svg` | Uygulama simgesi |
 | `ro-gallery.desktop`, `data/` | Linux masaüstü ve AppStream entegrasyonu |
 | `packaging/ro-gallery.spec` | Fedora RPM tarifi |
 | `.roasd/app.json` | Ro-ASD uygulama sözleşmesi |
 | `tools/` | CI, sözleşme doğrulaması ve RPM üretimi |
-| `tests/` | İzole uygulama açılış ve görüntüleme testi |
+| `tests/` | İzole uygulama açılış testi ve eşlik kaydı araçları |
 
 Yerel tasarım referansları, kök dizindeki raster görseller, örnek fotoğraf
 üreticisi ve derleme çıktıları `.gitignore` ile dışlanır. SRPM kaynağı yalnız

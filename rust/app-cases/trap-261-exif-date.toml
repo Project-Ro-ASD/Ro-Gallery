@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--exif-date", "tests/parity/fixtures/kok-a/2024-yaz/aksam.jpg", "tests/parity/fixtures/kok-a/2024-yaz/plaj.jpg", "tests/parity/fixtures/kok-a/dijital.jpg", "tests/parity/fixtures/kok-a/gecersiz-tarih.jpg", "tests/parity/fixtures/kok-a/exifsiz.jpg", "tests/parity/fixtures/kok-a/dondurulmus.jpg", "tests/parity/fixtures/kok-a/BUYUK.JPG", "tests/parity/fixtures/kok-a/bozuk.jpg", "tests/parity/fixtures/kok-b/fotoğraf ç.jpg", "tests/parity/fixtures/kok-b/dikey.jpg", "👍🏽 thumbs", "yok.jpg"]
+status.code = 0
+fs.sandbox = true

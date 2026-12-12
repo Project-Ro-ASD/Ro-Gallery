@@ -1,0 +1,21 @@
+# Ro-Gallery: Rust çekirdeği (ro-gallery-core) ve cxx-qt + QML arayüzü (ro-gallery).
+[workspace]
+resolver = "2"
+members = ["crates/ro-gallery-core", "crates/ro-gallery"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+chrono = { version = "=0.4.46", default-features = false, features = ["clock", "std"] }
+cxx = "=1.0.206"
+cxx-build = "=1.0.206"
+cxx-qt = "=0.10.0"
+cxx-qt-lib = { version = "=0.10.0", features = ["qt_full"] }
+cxx-qt-build = { version = "=0.10.0", features = ["link_qt_object_files"] }
+png = "=0.18.1"
+md-5 = "=0.11.0"

@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-settings", "GİRİŞ.ini", "é"]
+status.code = 0
+fs.sandbox = true
