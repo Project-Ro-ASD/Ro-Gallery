@@ -13,5 +13,6 @@
         "tests/parity/fixtures/kok-b"
     ],
     "grouping": "days",
-    "rowHeight": 220
+    "rowHeight": 220,
+    "showUnreadable": false
 }

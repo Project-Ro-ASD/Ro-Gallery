@@ -104,7 +104,7 @@ FocusScope {
             QQC2.ToolButton {
                 icon.name: "window-close-symbolic"
                 onClicked: viewer.gallery.closeViewer()
-                QQC2.ToolTip.text: "Kapat (Esc)"
+                QQC2.ToolTip.text: viewer.gallery.tr("viewer.close")
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
@@ -245,7 +245,7 @@ FocusScope {
                 onClicked: viewer.zoomCenter(1.25)
             }
             QQC2.Button {
-                text: "Sığdır"
+                text: viewer.gallery.tr("viewer.fit")
                 flat: true
                 onClicked: viewer.fit()
             }
@@ -254,16 +254,17 @@ FocusScope {
                 icon.color: viewer.gallery.viewerFavorite ? Kirigami.Theme.highlightColor
                                                           : Kirigami.Theme.textColor
                 onClicked: viewer.gallery.viewerToggleFavorite()
-                QQC2.ToolTip.text: "Favorilere ekle (F)"
+                QQC2.ToolTip.text: viewer.gallery.tr(viewer.gallery.viewerFavorite ? "viewer.removeFavorite"
+                                                                                   : "viewer.addFavorite")
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }
             QQC2.Button {
-                text: viewer.deletedView ? "Geri Yükle" : "Sil"
+                text: viewer.gallery.tr(viewer.deletedView ? "menu.restore" : "menu.delete")
                 icon.name: viewer.deletedView ? "edit-undo-symbolic" : "edit-delete-symbolic"
                 flat: true
                 onClicked: viewer.gallery.viewerDeleteOrRestore()
-                QQC2.ToolTip.text: viewer.deletedView ? "Geri yükle" : "Sil (Del)"
+                QQC2.ToolTip.text: viewer.gallery.tr(viewer.deletedView ? "viewer.restoreTip" : "viewer.deleteTip")
                 QQC2.ToolTip.visible: hovered
                 QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             }

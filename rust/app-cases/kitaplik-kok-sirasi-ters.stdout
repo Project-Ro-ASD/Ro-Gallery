@@ -1,7 +1,7 @@
 {
     "filters": {
         "album:tests/parity/fixtures/kok-a": [
-            0,
+            1,
             2,
             3,
             4,
@@ -18,7 +18,7 @@
             16
         ],
         "album:tests/parity/fixtures/kok-b": [
-            1,
+            0,
             5,
             17
         ],
@@ -67,7 +67,7 @@
             17
         ],
         "source:tests/parity/fixtures/kok-a": [
-            0,
+            1,
             2,
             3,
             4,
@@ -84,7 +84,7 @@
             16
         ],
         "source:tests/parity/fixtures/kok-b": [
-            1,
+            0,
             5,
             17
         ],
@@ -105,27 +105,21 @@
     "groups": {
         "days": [
             {
-                "label": "January 2, 2025",
+                "label": "July 20, 2024",
                 "photos": [
                     0
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "July 20, 2024",
-                "photos": [
-                    1
-                ],
-                "subtitle": "1 photo"
-            },
-            {
                 "label": "July 15, 2024",
                 "photos": [
+                    1,
                     2,
                     3,
                     4
                 ],
-                "subtitle": "3 photos"
+                "subtitle": "4 photos"
             },
             {
                 "label": "July 3, 2023",
@@ -221,21 +215,15 @@
         ],
         "months": [
             {
-                "label": "January 2025",
-                "photos": [
-                    0
-                ],
-                "subtitle": "1 photo"
-            },
-            {
                 "label": "July 2024",
                 "photos": [
+                    0,
                     1,
                     2,
                     3,
                     4
                 ],
-                "subtitle": "4 photos"
+                "subtitle": "5 photos"
             },
             {
                 "label": "July 2023",
@@ -289,21 +277,15 @@
         ],
         "years": [
             {
-                "label": "2025",
-                "photos": [
-                    0
-                ],
-                "subtitle": "1 photo"
-            },
-            {
                 "label": "2024",
                 "photos": [
+                    0,
                     1,
                     2,
                     3,
                     4
                 ],
-                "subtitle": "4 photos"
+                "subtitle": "5 photos"
             },
             {
                 "label": "2023",
@@ -346,16 +328,6 @@
     },
     "photos": [
         {
-            "dt": "2025-01-02T09:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a/2024-yaz",
-            "height": 300,
-            "name": "aksam.jpg",
-            "path": "tests/parity/fixtures/kok-a/2024-yaz/aksam.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 2635,
-            "width": 400
-        },
-        {
             "dt": "2024-07-20T12:00:00",
             "folder": "[CWD]/tests/parity/fixtures/kok-b",
             "height": 300,
@@ -363,6 +335,16 @@
             "path": "tests/parity/fixtures/kok-b/fotoğraf ç.jpg",
             "root": "tests/parity/fixtures/kok-b",
             "size": 2603,
+            "width": 400
+        },
+        {
+            "dt": "2024-07-15T20:30:00",
+            "folder": "[CWD]/tests/parity/fixtures/kok-a/2024-yaz",
+            "height": 300,
+            "name": "aksam.jpg",
+            "path": "tests/parity/fixtures/kok-a/2024-yaz/aksam.jpg",
+            "root": "tests/parity/fixtures/kok-a",
+            "size": 2635,
             "width": 400
         },
         {
@@ -468,12 +450,12 @@
         {
             "dt": "2023-06-23T00:00:00",
             "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 3,
+            "height": 0,
             "name": "bozuk.jpg",
             "path": "tests/parity/fixtures/kok-a/bozuk.jpg",
             "root": "tests/parity/fixtures/kok-a",
             "size": 56,
-            "width": 4
+            "width": 0
         },
         {
             "dt": "2023-06-22T00:00:00",
@@ -498,12 +480,12 @@
         {
             "dt": "2022-12-31T23:59:59",
             "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 200,
+            "height": 300,
             "name": "dondurulmus.jpg",
             "path": "tests/parity/fixtures/kok-a/dondurulmus.jpg",
             "root": "tests/parity/fixtures/kok-a",
             "size": 1703,
-            "width": 300
+            "width": 200
         },
         {
             "dt": "2021-05-05T05:05:05",

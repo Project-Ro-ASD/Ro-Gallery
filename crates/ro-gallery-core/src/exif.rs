@@ -1,9 +1,9 @@
-//! EXIF tarihi okuma; `src/exifdate.cpp` ile aynı anlam, ama bellek güvenli.
+//! EXIF tarihi okuma (C++ sürümündeki `src/exifdate.cpp` ile aynı ayrıştırma, ama bellek güvenli).
 //!
-//! Bilerek korunan mevcut davranışlar (düzeltmeler ayrı bir aşamada yapılacak):
-//! - IFD0 `DateTime` (0x0132), Exif alt IFD `DateTimeOriginal`'dan (0x9003) önce aranır;
-//!   bulunan metin geçersiz tarihse diğerine geçilmez.
-//! - Yönlendirme ve ayrıntılı tür/sayı denetimi yoktur: değer her zaman 19 baytlık Latin-1 metindir.
+//! Öncelik çekim anıdır: Exif alt IFD `DateTimeOriginal` (0x9003), sonra `DateTimeDigitized`
+//! (0x9004), en son IFD0 `DateTime` (0x0132, dosyanın düzenlendiği an). Geçersiz bir değer
+//! (ör. `0000:00:00 00:00:00`) atlanır ve sıradakine bakılır.
+//! Ayrıntılı tür/sayı denetimi yoktur: değer her zaman 19 baytlık Latin-1 metindir.
 //!
 //! C++ sürümündeki sınır dışı okumalar burada `None` döner. Hiçbir girdi panik yaratmaz.
 
@@ -39,8 +39,8 @@ fn rd32(b: &[u8], off: u64, be: bool) -> Option<u32> {
     })
 }
 
-/// TIFF IFD içindeki etiketlerden ilk eşleşenin 19 baytlık tarih metnini döndürür.
-fn find_date_tag(base: &[u8], ifd_off: u32, be: bool, tags: &[u16]) -> Option<[u8; DATE_LEN]> {
+/// TIFF IFD içindeki `tag` etiketinin 19 baytlık tarih metni.
+fn find_date_tag(base: &[u8], ifd_off: u32, be: bool, tag: u16) -> Option<[u8; DATE_LEN]> {
     let len = base.len() as u64;
     let ifd = u64::from(ifd_off);
     if ifd + 2 > len {
@@ -52,8 +52,7 @@ fn find_date_tag(base: &[u8], ifd_off: u32, be: bool, tags: &[u16]) -> Option<[u
         if e + 12 > len {
             break;
         }
-        let tag = rd16(base, e, be)?;
-        if !tags.contains(&tag) {
+        if rd16(base, e, be)? != tag {
             continue;
         }
         let val_off = u64::from(rd32(base, e + 8, be)?);
@@ -67,24 +66,8 @@ fn find_date_tag(base: &[u8], ifd_off: u32, be: bool, tags: &[u16]) -> Option<[u
     None
 }
 
-/// "Exif\0\0" başlığıyla başlayan bloktan tarih metnini çıkarır.
-fn parse_exif(base: &[u8]) -> Option<[u8; DATE_LEN]> {
-    if base.len() < 14 || &base[..6] != b"Exif\0\0" {
-        return None;
-    }
-    let t = &base[6..];
-    let be = &t[..2] == b"MM";
-    if !be && &t[..2] != b"II" {
-        return None;
-    }
-    let ifd0 = rd32(t, 4, be)?;
-
-    // Doğrudan IFD0'daki DateTime (0x0132)
-    if let Some(d) = find_date_tag(t, ifd0, be, &[0x0132]) {
-        return Some(d);
-    }
-
-    // Exif alt IFD (0x8769) içinde DateTimeOriginal (0x9003) ya da DateTimeDigitized (0x9004)
+/// IFD0 içindeki Exif alt IFD (0x8769) ofseti.
+fn exif_sub_ifd(t: &[u8], ifd0: u32, be: bool) -> Option<u32> {
     let tiff_len = t.len() as u64;
     let ifd = u64::from(ifd0);
     let count = rd16(t, ifd, be)?;
@@ -94,13 +77,30 @@ fn parse_exif(base: &[u8]) -> Option<[u8; DATE_LEN]> {
             break;
         }
         if rd16(t, e, be)? == 0x8769 {
-            let sub = rd32(t, e + 8, be)?;
-            if let Some(d) = find_date_tag(t, sub, be, &[0x9003, 0x9004]) {
-                return Some(d);
-            }
+            return rd32(t, e + 8, be);
         }
     }
     None
+}
+
+/// "Exif\0\0" başlığıyla başlayan bloktan, öncelik sırasıyla ilk geçerli tarihi çıkarır.
+fn parse_exif(base: &[u8]) -> Option<NaiveDateTime> {
+    if base.len() < 14 || &base[..6] != b"Exif\0\0" {
+        return None;
+    }
+    let t = &base[6..];
+    let be = &t[..2] == b"MM";
+    if !be && &t[..2] != b"II" {
+        return None;
+    }
+    let ifd0 = rd32(t, 4, be)?;
+    let sub = exif_sub_ifd(t, ifd0, be);
+    let candidates = [(sub, 0x9003), (sub, 0x9004), (Some(ifd0), 0x0132)];
+    candidates.into_iter().find_map(|(ifd, tag)| {
+        find_date_tag(t, ifd?, be, tag)
+            .as_ref()
+            .and_then(parse_date)
+    })
 }
 
 /// "yyyy:MM:dd hh:mm:ss" (Latin-1) metnini `QDateTime::fromString` gibi çözer.
@@ -166,7 +166,7 @@ pub fn date_from_bytes(head: &[u8]) -> Option<NaiveDateTime> {
             let seg_len = usize::from(u16::from_be_bytes([head[pos + 2], head[pos + 3]]));
             if marker == 0xE1 && pos + 4 + 6 <= len {
                 let end = pos + 4 + seg_len.min(len - pos - 4);
-                if let Some(dt) = parse_exif(&head[pos + 4..end]).and_then(|d| parse_date(&d)) {
+                if let Some(dt) = parse_exif(&head[pos + 4..end]) {
                     return Some(dt);
                 }
             }
@@ -181,7 +181,7 @@ pub fn date_from_bytes(head: &[u8]) -> Option<NaiveDateTime> {
     }
     // HEIC/AVIF/PNG gibi diğerleri için tarih etiketi genelde bulunmaz
     if len > 8 && &head[..6] == b"Exif\0\0" {
-        return parse_exif(head).and_then(|d| parse_date(&d));
+        return parse_exif(head);
     }
     None
 }
@@ -302,10 +302,50 @@ mod tests {
         assert_eq!(date_from_bytes(&[]), None);
     }
 
+    /// IFD0'da DateTime ve Exif alt IFD bağı, alt IFD'de DateTimeOriginal olan blok.
+    fn with_both(datetime: &[u8; 19], original: &[u8; 19]) -> Vec<u8> {
+        // TIFF düzeni: başlık(8) | IFD0: 2 girdi (30) @8 | alt IFD: 1 girdi (18) @38 | veriler @56, @76
+        let mut t = b"II*\0".to_vec();
+        t.extend_from_slice(&8u32.to_le_bytes());
+        t.extend_from_slice(&2u16.to_le_bytes());
+        for (tag, kind, count, val) in [(0x0132u16, 2u16, 20u32, 56u32), (0x8769, 4, 1, 38)] {
+            t.extend_from_slice(&tag.to_le_bytes());
+            t.extend_from_slice(&kind.to_le_bytes());
+            t.extend_from_slice(&count.to_le_bytes());
+            t.extend_from_slice(&val.to_le_bytes());
+        }
+        t.extend_from_slice(&0u32.to_le_bytes());
+        t.extend_from_slice(&1u16.to_le_bytes());
+        t.extend_from_slice(&0x9003u16.to_le_bytes());
+        t.extend_from_slice(&2u16.to_le_bytes());
+        t.extend_from_slice(&20u32.to_le_bytes());
+        t.extend_from_slice(&76u32.to_le_bytes());
+        t.extend_from_slice(&0u32.to_le_bytes());
+        assert_eq!(t.len(), 56);
+        t.extend_from_slice(datetime);
+        t.push(0);
+        t.extend_from_slice(original);
+        t.push(0);
+        t.extend_from_slice(&[0; 4]);
+        let mut v = b"Exif\0\0".to_vec();
+        v.extend_from_slice(&t);
+        v
+    }
+
     #[test]
-    fn wrong_priority_is_kept() {
-        // IFD0 DateTime geçersizse alt IFD'ye bakılmaz.
-        let blob = with_date(b"0000:00:00 00:00:00");
-        assert_eq!(date_from_bytes(&blob), None);
+    fn capture_time_wins_over_file_time() {
+        let blob = with_both(b"2025:01:02 09:00:00", b"2024:07:15 20:30:00");
+        let dt = date_from_bytes(&jpeg(&blob)).unwrap();
+        assert_eq!(dt.to_string(), "2024-07-15 20:30:00");
+    }
+
+    #[test]
+    fn invalid_value_falls_through_to_the_next_tag() {
+        let blob = with_both(b"2025:01:02 09:00:00", b"0000:00:00 00:00:00");
+        assert_eq!(
+            date_from_bytes(&blob).unwrap().to_string(),
+            "2025-01-02 09:00:00"
+        );
+        assert_eq!(date_from_bytes(&with_date(b"0000:00:00 00:00:00")), None);
     }
 }

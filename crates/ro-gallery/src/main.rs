@@ -3,6 +3,7 @@
 mod app;
 mod fmt;
 mod gallery;
+mod i18n;
 mod layout;
 mod options;
 mod pool;

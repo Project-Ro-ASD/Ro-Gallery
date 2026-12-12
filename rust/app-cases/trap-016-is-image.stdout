@@ -1,5 +1,5 @@
 {
-    ".jpg": true,
+    ".jpg": false,
     "b.JPEG": true,
     "c.Png": true,
     "d.heic": true,

@@ -34,17 +34,15 @@ private:
 // QCoreApplication'ı bir kez oluşturur (eklentilerin yüklenmesi için gerekir).
 void init_qt();
 
-// QImageReader ile (otomatik döndürme açık) boyut; okunamazsa 0x0 döner.
-ImageSize image_size(rust::Str path);
-
-// QSettings(IniFormat) ile okur; src/settings.cpp ile aynı anahtarlar ve varsayılanlar.
+// QSettings(IniFormat) ile okur (C++ sürümüyle aynı anahtarlar). Sayı olmayan view/rowHeight
+// varsayılana (190) döner.
 SettingsData read_settings(rust::Str path);
 
 // Ayarları QSettings ile yeniden yazar (clear, setValue, sync). Başarıda true döner.
+// Boş liste anahtarı yazılmaz (Qt boş listeyi "@Invalid()" diye yazar); okurken eksik anahtar boş listedir.
 bool write_settings(rust::Str path, const SettingsData& data);
 
-// Yönlendirmesi (EXIF) uygulanmış boyut; okunamazsa 0x0. Tarama boyutundan ayrıdır (parity kaydı
-// yönlendirmeyi boyuta yansıtmaz); görüntüleyici gerçek görünen boyutu bundan alır.
+// QImageReader ile, EXIF yönlendirmesi uygulanmış boyut; okunamazsa 0x0 (ya da eksi).
 ImageSize oriented_size(rust::Str path);
 
 // Görseli en uzun kenarı en çok `max_side` olacak biçimde (büyütmeden) okur; QImageReader

@@ -13,6 +13,16 @@ pub fn to_lower(s: &str) -> String {
     s.chars().flat_map(char::to_lowercase).collect()
 }
 
+/// Arama için katlama: küçük harf, ve Türkçe I/İ/ı/i ayrımı yok sayılır ("istanbul" "İSTANBUL"u,
+/// "ılık" "ILIK"ı bulur; İngilizce "IMG" de "img" ile eşleşir).
+pub fn search_fold(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .filter(|&c| c != '\u{307}') // İ'nin küçüğündeki birleşik nokta
+        .map(|c| if c == 'ı' { 'i' } else { c })
+        .collect()
+}
+
 /// `QFileInfo::fileName()`: son `/` işaretinden sonrası.
 pub fn file_name(path: &str) -> &str {
     path.rfind('/').map_or(path, |i| &path[i + 1..])
@@ -69,6 +79,19 @@ mod tests {
         assert_eq!(to_lower("I"), "i");
         assert_eq!(to_lower("ΑΣ"), "ασ");
         assert_eq!(to_lower("ß"), "ß");
+    }
+
+    #[test]
+    fn search_folding_ignores_turkish_dots() {
+        for (a, b) in [
+            ("İstanbul", "istanbul"),
+            ("ILIK", "ılık"),
+            ("IMG_1", "img_1"),
+            ("ŞEHİR", "şehir"),
+        ] {
+            assert_eq!(search_fold(a), search_fold(b), "{a} / {b}");
+        }
+        assert_ne!(search_fold("Ç"), search_fold("c"));
     }
 
     #[test]

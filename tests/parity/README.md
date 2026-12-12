@@ -66,7 +66,7 @@ podman exec ro-gallery-parity cargo build --release --locked
 
 RA=/root/.cargo/bin/rust-anything
 podman exec ro-gallery-parity $RA app replay . --build "bash tests/parity/run.sh /src/target/release/ro-gallery"
-# Davranış bilerek değiştiğinde (Aşama 4) kayıt Rust ikilisiyle yeniden alınır:
+# Davranış bilerek değiştiğinde kayıt Rust ikilisiyle yeniden alınır (bkz. aşağıdaki tablo):
 podman exec ro-gallery-parity $RA app record . --inputs tests/parity/inputs.jsonl \
     --fresh tests/parity --name ro-gallery -- bash tests/parity/run.sh /src/target/release/ro-gallery
 ```
@@ -74,19 +74,22 @@ podman exec ro-gallery-parity $RA app record . --inputs tests/parity/inputs.json
 Kayıt `rust/app-cases/` altındadır: 320 vaka (15 elle yazılmış, 5 belgelerden, 300 Rust Anything
 tuzağı). Hiçbir alanda joker (`[..]`) yoktur; her çıktı iki çalıştırmada da birebir aynıdır.
 
-## Kayda bilerek alınan mevcut davranışlar
+## Aşama 4'te bilerek değiştirilen davranışlar
 
-Aşağıdaki davranışlar kusur olsa da şimdilik olduğu gibi kaydedilir. Rust sürümü önce bunları
-aynen üretir. Düzeltmeler taşımadan sonra, kayıt bilinçli olarak güncellenerek yapılır.
+C++ sürümünden alınan ilk kayıt bu kusurları da içeriyordu; Rust sürümü önce onları aynen üretti.
+Aşama 4'te düzeltildiler ve kayıt Rust ikilisiyle yeniden alındı (vaka kümesi aynı 320 vaka).
+Değişen çıktılar tek tek gözden geçirildi; çıkış kodu ya da hata çıktısı değişen vaka yoktur.
 
-- **Tarih önceliği:** IFD0 `DateTime`, `DateTimeOriginal`'dan önce gelir (`aksam.jpg` 2025 tarihli görünür).
-- **Yönlendirme:** EXIF yönlendirmesi boyuta yansımaz (`dondurulmus.jpg` 300×200 kalır).
-- **Okunamayan boyut:** Boyutu okunamayan dosya 4×3 sayılır (`bozuk.jpg`).
-- **Uzantı:** Yalnızca `.jpg` adlı dosya görsel sayılır (Qt bu dosyanın uzantısını `jpg` olarak okur).
-- **Arama:** Klasör yolunda da arar; boş arama her şeyi döndürür. Türkçe `İ`/`ı` için büyük/küçük harf eşleşmesi yapmaz.
-- **Ayar değerleri:**
-  - `rowHeight=abc` 0 olarak okunur.
-  - Boş liste `@Invalid()` olarak yazılır.
+| Konu | Önce | Şimdi |
+| --- | --- | --- |
+| Tarih önceliği | IFD0 `DateTime` önce; geçersiz değerde durur (`aksam.jpg` 2025) | `DateTimeOriginal`, `DateTimeDigitized`, `DateTime`; geçersiz değer atlanır (`aksam.jpg` 2024) |
+| Yönlendirme | Boyuta yansımaz (`dondurulmus.jpg` 300×200) | EXIF yönlendirmesi uygulanır (200×300) |
+| Okunamayan boyut | 4×3 sayılır | 0×0; arayüzde ayara göre gizlenir ya da uyarı simgesiyle gösterilir |
+| Uzantı | Adı yalnız `.jpg` olan dosya görsel sayılır | Sayılmaz |
+| Arama | Tam klasör yolunda da arar; `İ`/`ı` eşleşmez | Dosya adında ve klasör adında arar; I/İ/ı/i ayrımı yok sayılır |
+| `rowHeight=abc` | 0 okunur | Varsayılan (190) okunur |
+| Boş liste | `@Invalid()` yazılır | Anahtar yazılmaz |
+| `view/showUnreadable` | yok | `--dump-settings` çıktısında `showUnreadable` |
 
 Bozuk EXIF'te C++ sürümü bellek dışından okuyabiliyor. Bu tanımsız davranış olduğu için
 kayda alınmaz. Rust sürümünde bu tür girdiler ayrı birim testleriyle güvenli biçimde reddedilir.

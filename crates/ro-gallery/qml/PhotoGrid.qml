@@ -195,23 +195,23 @@ Item {
         property int photoIndex: -1
         property bool favorite: false
         QQC2.MenuItem {
-            text: "Aç"
+            text: root.gallery.tr("menu.open")
             icon.name: "document-open-symbolic"
             onTriggered: root.gallery.openViewer(menu.photoIndex)
         }
         QQC2.MenuItem {
-            text: menu.favorite ? "Favorilerden Çıkar" : "Favorilere Ekle"
+            text: root.gallery.tr(menu.favorite ? "menu.removeFavorite" : "menu.addFavorite")
             icon.name: "emblem-favorite-symbolic"
             onTriggered: root.gallery.toggleFavoriteAt(menu.photoIndex)
         }
         QQC2.MenuItem {
-            text: "Dosyayı Göster"
+            text: root.gallery.tr("menu.showFile")
             icon.name: "document-open-folder-symbolic"
             onTriggered: Qt.openUrlExternally(root.gallery.fileUrl(root.gallery.folderOf(menu.photoIndex)))
         }
         QQC2.MenuSeparator {}
         QQC2.MenuItem {
-            text: root.gallery.filterKind === "deleted" ? "Geri Yükle" : "Sil"
+            text: root.gallery.tr(root.gallery.filterKind === "deleted" ? "menu.restore" : "menu.delete")
             icon.name: root.gallery.filterKind === "deleted" ? "edit-undo-symbolic" : "edit-delete-symbolic"
             onTriggered: {
                 if (root.gallery.filterKind === "deleted")

@@ -3,7 +3,7 @@ import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
 
 // Izgaradaki tek fotoğraf hücresi. Küçük resim freedesktop önbelleğindeki PNG dosyasıdır;
-// kaynak boşsa (henüz hazır değil) yalnızca yer tutucu görünür.
+// kaynak boşsa (henüz hazır değil) yalnızca yer tutucu görünür; "!" ise görsel çözülemedi.
 Item {
     id: cell
 
@@ -13,6 +13,7 @@ Item {
     property real dpr: 1
     readonly property bool current: gallery.currentIndex === photoIndex
     readonly property bool hovered: hover.hovered
+    readonly property bool failed: thumb === "!"
 
     signal activated(bool open)
     signal menuRequested()
@@ -27,10 +28,19 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: cell.thumb
+        source: cell.failed ? "" : cell.thumb
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(cell.width * cell.dpr, cell.height * cell.dpr)
+    }
+
+    Kirigami.Icon {
+        anchors.centerIn: parent
+        visible: cell.failed
+        source: "image-missing"
+        width: Kirigami.Units.iconSizes.medium
+        height: width
+        opacity: RoTheme.RoTokens.opacityDisabled
     }
 
     CornerMask {

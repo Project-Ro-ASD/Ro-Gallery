@@ -137,13 +137,17 @@ impl Thumbnailer {
     }
 }
 
-pub fn cache_root() -> PathBuf {
-    let base = std::env::var_os("XDG_CACHE_HOME")
+/// `$XDG_CACHE_HOME` (yoksa `~/.cache`).
+pub fn cache_base() -> PathBuf {
+    std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
-        .unwrap_or_else(|| PathBuf::from("/tmp"));
-    base.join("thumbnails")
+        .unwrap_or_else(|| PathBuf::from("/tmp"))
+}
+
+pub fn cache_root() -> PathBuf {
+    cache_base().join("thumbnails")
 }
 
 pub fn name_for_uri(uri: &str) -> String {
