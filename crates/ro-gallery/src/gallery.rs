@@ -81,6 +81,8 @@ pub mod qobject {
         #[qproperty(i32, current_index)]
         // Görüntüleyici
         #[qproperty(bool, viewer_open)]
+        // Açık öğe video mu (oynatıcı gösterilir).
+        #[qproperty(bool, viewer_video)]
         #[qproperty(QString, viewer_name)]
         #[qproperty(QString, viewer_meta)]
         #[qproperty(QString, viewer_url)]
@@ -101,6 +103,8 @@ pub mod qobject {
         #[qproperty(bool, start_geometry, READ, CONSTANT)]
         #[qproperty(bool, start_fixed, READ, CONSTANT)]
         #[qproperty(bool, bench_scroll, READ, CONSTANT)]
+        // Ayar dosyasının adresi (QML'in oynatıcı ses düzeyi gibi küçük ayarları için).
+        #[qproperty(QString, settings_url, READ, CONSTANT)]
         type Gallery = super::GalleryRust;
     }
 
@@ -247,6 +251,7 @@ pub struct GalleryRust {
     row_height: i32,
     current_index: i32,
     viewer_open: bool,
+    viewer_video: bool,
     viewer_name: QString,
     viewer_meta: QString,
     viewer_url: QString,
@@ -266,6 +271,7 @@ pub struct GalleryRust {
     start_geometry: bool,
     start_fixed: bool,
     bench_scroll: bool,
+    settings_url: QString,
     state: State,
     /// Görüntüleyiciye açılan fotoğrafın görüntü sırasındaki indisi.
     viewer_index: i32,
@@ -277,7 +283,8 @@ pub struct GalleryRust {
 impl Default for GalleryRust {
     fn default() -> Self {
         let opts = options::global();
-        let settings = Settings::load(&qt::default_settings_path());
+        let settings_path = qt::default_settings_path();
+        let settings = Settings::load(&settings_path);
         let rect = settings.window_rect();
         let state = State::new(settings, Arc::new(Thumbnailer::new(options::VERSION)));
         let (w, h, fixed) = match opts.size {
@@ -305,6 +312,7 @@ impl Default for GalleryRust {
             row_height: state.settings.row_height(),
             current_index: -1,
             viewer_open: false,
+            viewer_video: false,
             viewer_name: QString::default(),
             viewer_meta: QString::default(),
             viewer_url: QString::default(),
@@ -324,6 +332,7 @@ impl Default for GalleryRust {
             start_geometry: rect.is_some() && !fixed,
             start_fixed: fixed,
             bench_scroll: opts.bench_scroll,
+            settings_url: QString::from(crate::fmt::file_uri(&settings_path).as_str()),
             state,
             viewer_index: -1,
             index: Arc::new(Index::default()),
@@ -588,6 +597,7 @@ impl qobject::Gallery {
         };
         self.as_mut().rust_mut().get_mut().viewer_index = index;
         // Boyut adresten önce gelir: QML adres değişince sığdırırken doğru boyutu görsün.
+        self.as_mut().set_viewer_video(v.video);
         self.as_mut().set_viewer_width(v.width);
         self.as_mut().set_viewer_height(v.height);
         self.as_mut().set_viewer_name(qs(&v.name));

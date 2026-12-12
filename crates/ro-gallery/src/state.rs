@@ -39,6 +39,7 @@ pub struct Cover {
 }
 
 pub struct Viewer {
+    pub video: bool,
     pub name: String,
     pub meta: String,
     pub path: String,
@@ -667,6 +668,7 @@ impl State {
             format!("{}×{}", p.width, p.height)
         };
         Some(Viewer {
+            video: p.is_video(),
             name: p.name.clone(),
             meta: format!(
                 "{} · {} · {dims} · {}/{}",
@@ -682,8 +684,10 @@ impl State {
         })
     }
 
+    /// Görüntüleyicinin önceden çözeceği komşu fotoğrafın adresi (video ise boş).
     pub fn photo_url(&self, display: i32) -> String {
         self.photo(display)
+            .filter(|p| !p.is_video())
             .map(|p| file_uri(&p.path))
             .unwrap_or_default()
     }

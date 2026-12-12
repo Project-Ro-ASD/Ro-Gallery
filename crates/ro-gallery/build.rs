@@ -12,16 +12,27 @@ fn main() {
         "qml/CornerMask.qml",
         "qml/DimLabel.qml",
         "qml/Viewer.qml",
+        "qml/VideoPlayer.qml",
     ]))
     .qt_module("Gui")
     .qt_module("Widgets")
     .qt_module("Quick")
     .qt_module("QuickControls2")
+    .qt_module("OpenGL")
+    .qt_module("DBus")
     .files(["src/gallery.rs", "src/app.rs"])
     .cpp_file("shim/app.cpp")
+    .cpp_file("shim/mpv_item.h")
+    .cpp_file("shim/mpv_item.cpp")
+    .cpp_file("shim/mpris.h")
+    .cpp_file("shim/mpris.cpp")
     .build();
 
-    // QApplication (shim/app.cpp) Qt6Widgets ister. cxx-qt'nin eklediği -lQt6Widgets, onu kullanan
-    // statik arşivden önce geldiği için --as-needed ile düşer; bağlantıyı sona yeniden ekle.
-    println!("cargo:rustc-link-arg-bins=-Wl,--push-state,--no-as-needed,-lQt6Widgets,--pop-state");
+    // Elle yazılmış C++ kabukları (shim/app.cpp: QApplication, QQuickWindow; shim/mpv_item.cpp:
+    // QQuickFramebufferObject, QOpenGLFramebufferObject, libmpv) bu kitaplıkları ister. cxx-qt'nin
+    // eklediği -l bayrakları onları kullanan statik arşivden önce geldiği için --as-needed ile
+    // düşer; bağlantıları sona yeniden ekle.
+    println!(
+        "cargo:rustc-link-arg-bins=-Wl,--push-state,--no-as-needed,-lQt6Widgets,-lQt6Quick,-lQt6OpenGL,-lQt6DBus,-lmpv,--pop-state"
+    );
 }

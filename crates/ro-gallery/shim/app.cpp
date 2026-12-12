@@ -1,10 +1,13 @@
 #include "ro-gallery/shim/app.h"
+#include "ro-gallery/shim/mpv_item.h"
 
 #include <malloc.h>
 
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QString>
 
 namespace ro_gui {
@@ -22,7 +25,11 @@ AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version)
     // boştaki bellek şişmesin. İş parçacıkları başlamadan önce ayarlanır.
     mallopt(M_ARENA_MAX, 2);
 
+    // Oynatıcı mpv'nin OpenGL çizim arayüzünü kullanır; sahne grafiği OpenGL olmalı (Linux'ta zaten
+    // varsayılandır, ortam değişkeniyle Vulkan seçilmiş olsa bile).
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     app_ = std::make_unique<QApplication>(argc_, argv_.data());
+    register_player_types();
     // Quick kontrolleri Ro-Style'ın çizdiği KDE masaüstü stilinden gelir (kullanıcı ayarı ezilmez).
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
         QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
