@@ -49,6 +49,33 @@ Item {
         }
         ScriptAction { script: console.info("bench: done") }
     }
+    // Kesin kaydırma konumu (satırların gerçek yüksekliklerinden): ListView görmediği satırların
+    // yüksekliğini tahmin eder ve contentHeight değişkendir; kaydırma çubuğu bu yüzden ona bağlı değil.
+    readonly property real exactTotal: gallery.totalHeight + list.topMargin + list.bottomMargin
+    function exactTop() {
+        if (list.count === 0)
+            return 0
+        const probe = Math.max(list.contentY, list.originY)
+        let idx = list.indexAt(1, probe)
+        if (idx < 0)
+            idx = list.indexAt(1, probe + list.topMargin)
+        const item = idx >= 0 ? list.itemAtIndex(idx) : null
+        if (!item)
+            return list.contentY + list.topMargin
+        return list.topMargin + gallery.rowTop(idx) + (list.contentY - item.y)
+    }
+    function scrollToExact(top) {
+        const target = top - list.topMargin
+        if (target <= 0 || list.count === 0) {
+            list.positionViewAtBeginning()
+            list.contentY = list.originY - list.topMargin + Math.max(0, top)
+            return
+        }
+        const row = gallery.rowAt(target)
+        list.positionViewAtIndex(row, ListView.Beginning)
+        list.contentY += target - gallery.rowTop(row)
+    }
+
     function openMenu(index) {
         menu.photoIndex = index
         menu.favorite = gallery.isFavoriteAt(index)
@@ -100,13 +127,16 @@ Item {
         flickDeceleration: 4000
         maximumFlickVelocity: 8000
 
-        QQC2.ScrollBar.vertical: QQC2.ScrollBar {}
 
         onWidthChanged: {
             if (width > 0)
                 layoutTimer.restart()
         }
-        onContentYChanged: if (!rangeTimer.running) rangeTimer.start()
+        onContentYChanged: {
+            if (!rangeTimer.running)
+                rangeTimer.start()
+            vbar.follow()
+        }
         onHeightChanged: rangeTimer.restart()
         onCountChanged: rangeTimer.restart()
         Component.onCompleted: if (width > 0) root.pushLayout()
@@ -175,6 +205,35 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    QQC2.ScrollBar {
+        id: vbar
+        anchors.top: list.top
+        anchors.bottom: list.bottom
+        anchors.right: list.right
+        orientation: Qt.Vertical
+        size: root.exactTotal > 0 ? Math.min(1, list.height / root.exactTotal) : 1
+        policy: size < 1 ? QQC2.ScrollBar.AsNeeded : QQC2.ScrollBar.AlwaysOff
+        active: hovered || pressed || list.moving
+        stepSize: 0.02
+        // Liste kaydıkça çubuk izler; kullanıcı çubuğu sürüklerken liste çubuğu izler.
+        property bool following: false
+        function follow() {
+            if (pressed || root.exactTotal <= 0)
+                return
+            following = true
+            position = Math.max(0, Math.min(1 - size, root.exactTop() / root.exactTotal))
+            following = false
+        }
+        onPositionChanged: {
+            if (!following)
+                root.scrollToExact(position * root.exactTotal)
+        }
+        Connections {
+            target: root.gallery
+            function onTotalHeightChanged() { vbar.follow() }
         }
     }
 

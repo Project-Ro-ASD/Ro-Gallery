@@ -40,6 +40,8 @@ pub struct Cover {
 
 pub struct Viewer {
     pub video: bool,
+    /// Video bu sistemde çözülemiyorsa kodeğin adı ("H.265/HEVC"); değilse boş.
+    pub missing_codec: String,
     pub name: String,
     pub meta: String,
     pub path: String,
@@ -107,6 +109,8 @@ pub struct State {
     pub order: Vec<u32>,
     pub groups: Vec<GroupSpan>,
     pub rows: Vec<Row>,
+    /// Her satırın üst kenarının kesin konumu (piksel); son öğe toplam yüksekliktir.
+    pub row_tops: Vec<f64>,
     pub params: Params,
     pub dpr: f64,
     pub thumb_state: Vec<u8>,
@@ -135,6 +139,7 @@ impl State {
             order: Vec::new(),
             groups: Vec::new(),
             rows: Vec::new(),
+            row_tops: vec![0.0],
             params: Params::default(),
             dpr: 1.0,
             thumb_state: Vec::new(),
@@ -282,10 +287,40 @@ impl State {
         self.params.row_h = self.row_height();
         if self.params.width <= 0.0 {
             self.rows.clear();
+            self.row_tops = vec![0.0];
             return;
         }
         let aspect = |i: u32| self.aspect_of(i);
         self.rows = layout::compute(&self.groups, &aspect, &self.params);
+        self.row_tops = std::iter::once(0.0)
+            .chain(self.rows.iter().scan(0.0, |y, r| {
+                *y += f64::from(r.height);
+                Some(*y)
+            }))
+            .collect();
+    }
+
+    /// Bütün satırların kesin toplam yüksekliği.
+    pub fn total_height(&self) -> f64 {
+        self.row_tops.last().copied().unwrap_or(0.0)
+    }
+
+    /// Satırın üst kenarı (yoksa toplam yükseklik).
+    pub fn row_top(&self, row: i32) -> f64 {
+        usize::try_from(row)
+            .ok()
+            .and_then(|r| self.row_tops.get(r))
+            .copied()
+            .unwrap_or_else(|| self.total_height())
+    }
+
+    /// `y` konumunu içeren satır (ikili arama; dışarıdaysa ilk ya da son satır).
+    pub fn row_at(&self, y: f64) -> i32 {
+        if self.rows.is_empty() {
+            return 0;
+        }
+        let i = self.row_tops.partition_point(|&top| top <= y);
+        (i.saturating_sub(1)).min(self.rows.len() - 1) as i32
     }
 
     pub fn row_of_photo(&self, display: i32) -> Option<usize> {
@@ -667,8 +702,17 @@ impl State {
         } else {
             format!("{}×{}", p.width, p.height)
         };
+        let missing_codec = if p.is_video() {
+            ro_gallery_core::video::probe(&p.path)
+                .filter(|m| !m.decodable)
+                .map(|m| ro_gallery_core::video::codec_display_name(&m.codec))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         Some(Viewer {
             video: p.is_video(),
+            missing_codec,
             name: p.name.clone(),
             meta: format!(
                 "{} · {} · {dims} · {}/{}",
@@ -926,6 +970,18 @@ mod tests {
         assert_eq!(up, 0);
         assert_eq!(st.navigate_key(Key::Space), Some((down, true)));
         assert_eq!(st.navigate_key(Key::End), Some((24, false)));
+        // Kesin satır konumları: artan, toplam son satırın sonu, ikili arama sınırları.
+        assert_eq!(st.row_tops.len(), st.rows.len() + 1);
+        assert!(st.row_tops.windows(2).all(|w| w[0] < w[1]));
+        assert_eq!(st.row_at(-5.0), 0);
+        assert_eq!(st.row_at(0.0), 0);
+        let second = st.row_top(1);
+        assert_eq!(st.row_at(second), 1);
+        assert_eq!(st.row_at(second - 0.5), 0);
+        assert_eq!(
+            st.row_at(st.total_height() + 100.0),
+            st.rows.len() as i32 - 1
+        );
     }
 
     #[test]

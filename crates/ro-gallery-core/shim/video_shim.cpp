@@ -123,6 +123,9 @@ VideoInfo probe_video(rust::Str path)
     if (created.empty())
         created = tag(st->metadata, "creation_time");
     info.created = rust::String(created);
+    info.codec = rust::String(avcodec_get_name(st->codecpar->codec_id));
+    // Bu sistemin FFmpeg'inde çözücüsü var mı (ör. ffmpeg-free'de H.265/HEVC yoktur).
+    info.decodable = avcodec_find_decoder(st->codecpar->codec_id) != nullptr;
     info.ok = w > 0 && h > 0;
     return info;
 }

@@ -17,6 +17,8 @@ Item {
     signal fullScreenToggled()
 
     readonly property alias mpv: mpv
+    // Çözücüsü olmayan video mpv'ye verilmez (yalnız sesi çalar, görüntü siyah kalırdı).
+    readonly property string missingCodec: gallery.viewerMissingCodec
     readonly property var subTracks: mpv.tracks.filter(t => t.type === "sub")
     readonly property var audioTracks: mpv.tracks.filter(t => t.type === "audio")
     readonly property bool menuOpen: subMenu.opened || audioMenu.opened || speedMenu.opened
@@ -89,7 +91,7 @@ Item {
     MpvItem {
         id: mpv
         anchors.fill: parent
-        source: player.gallery.viewerUrl
+        source: player.missingCodec === "" ? player.gallery.viewerUrl : ""
         subtitleFont: Kirigami.Theme.defaultFont.family
         mediaTitle: player.gallery.viewerName
         artUrl: player.gallery.viewerThumb
@@ -101,7 +103,7 @@ Item {
     // Açılana kadar küçük resim görünür.
     Image {
         anchors.fill: parent
-        visible: !mpv.loaded && mpv.error === ""
+        visible: !mpv.loaded && mpv.error === "" && player.missingCodec === ""
         source: player.gallery.viewerThumb
         fillMode: Image.PreserveAspectFit
         asynchronous: true
@@ -110,10 +112,13 @@ Item {
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: Math.min(parent.width - 2 * RoTheme.RoTokens.spaceXl, Kirigami.Units.gridUnit * 28)
-        visible: mpv.error !== ""
+        visible: mpv.error !== "" || player.missingCodec !== ""
         icon.name: "video-x-generic"
-        text: player.gallery.tr("player.cannotPlay")
-        explanation: player.gallery.tr("player.codecHint")
+        text: player.missingCodec !== ""
+              ? player.gallery.tr("player.missingCodec").arg(player.missingCodec)
+              : player.gallery.tr("player.cannotPlay")
+        explanation: player.gallery.tr(player.missingCodec !== "" ? "player.missingCodecHint"
+                                                                  : "player.codecHint")
     }
 
     HoverHandler {
@@ -143,7 +148,7 @@ Item {
         border.width: RoTheme.RoTokens.borderWidth
         border.color: Qt.alpha(Kirigami.Theme.textColor, RoTheme.RoTokens.opacityFrameEdge)
         opacity: player.controlsShown ? 1 : 0
-        visible: opacity > 0 && mpv.error === ""
+        visible: opacity > 0 && mpv.error === "" && player.missingCodec === ""
         Behavior on opacity {
             NumberAnimation { duration: RoTheme.RoTokens.motionFastMs; easing.type: Easing.OutCubic }
         }

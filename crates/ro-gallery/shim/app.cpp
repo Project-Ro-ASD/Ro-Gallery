@@ -1,5 +1,6 @@
 #include "ro-gallery/shim/app.h"
 #include "ro-gallery/shim/mpv_item.h"
+#include "ro-gallery/shim/single_instance.h"
 
 #include <malloc.h>
 
@@ -12,7 +13,7 @@
 
 namespace ro_gui {
 
-AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version)
+AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version, bool unique)
 {
     for (const rust::String& a : args)
         storage_.emplace_back(a.data(), qsizetype(a.size()));
@@ -40,6 +41,9 @@ AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version)
     QApplication::setOrganizationName(QStringLiteral("Ro-ASD"));
     QApplication::setDesktopFileName(QStringLiteral("ro-gallery"));
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("ro-gallery")));
+
+    if (unique)
+        secondary_ = !claim_single_instance();
 }
 
 AppHost::~AppHost() = default;
@@ -49,9 +53,9 @@ std::int32_t AppHost::exec()
     return QApplication::exec();
 }
 
-std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version)
+std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version, bool unique)
 {
-    return std::make_unique<AppHost>(args, version);
+    return std::make_unique<AppHost>(args, version, unique);
 }
 
 void trim_memory()
