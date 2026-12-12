@@ -75,6 +75,27 @@ impl Lang {
             Self::Tr => format!("{n} fotoğraf"),
         }
     }
+
+    /// "1 video" / "2 videos" / "2 video".
+    pub fn video_count(self, n: usize) -> String {
+        match self {
+            Self::En if n != 1 => format!("{n} videos"),
+            _ => format!("{n} video"),
+        }
+    }
+
+    /// "3 photos", "2 videos" ya da "3 photos · 2 videos" (yalnız fotoğraf varken eski biçim).
+    pub fn media_count(self, photos: usize, videos: usize) -> String {
+        match (photos, videos) {
+            (_, 0) => self.photo_count(photos),
+            (0, _) => self.video_count(videos),
+            _ => format!(
+                "{} · {}",
+                self.photo_count(photos),
+                self.video_count(videos)
+            ),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -115,5 +136,8 @@ mod tests {
         assert_eq!(Lang::En.month(6), "July");
         assert_eq!(Lang::En.photo_count(1), "1 photo");
         assert_eq!(Lang::Tr.photo_count(3), "3 fotoğraf");
+        assert_eq!(Lang::En.media_count(3, 0), "3 photos");
+        assert_eq!(Lang::En.media_count(0, 1), "1 video");
+        assert_eq!(Lang::Tr.media_count(2, 2), "2 fotoğraf · 2 video");
     }
 }

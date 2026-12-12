@@ -156,6 +156,8 @@ Item {
                     dpr: root.dpr
                     photoIndex: info ? info.i : -1
                     thumb: row.thumbList[index] ?? ""
+                    duration: info && info.d !== undefined ? info.d : ""
+                    isVideo: info ? info.d !== undefined : false
                     x: info ? info.x : 0
                     width: info ? info.w : 0
                     height: row.cellHeight

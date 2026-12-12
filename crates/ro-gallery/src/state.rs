@@ -163,18 +163,37 @@ impl State {
         i18n::text(self.lang, key).to_owned()
     }
 
-    /// Durum hapı: "1.234 fotoğraf · 2 klasör".
+    /// Durum hapı: "1.234 fotoğraf · 5 video · 2 klasör".
     pub fn status_text(&self) -> String {
-        let n = group_digits(self.order.len(), self.lang);
+        let videos = self
+            .order
+            .iter()
+            .filter(|&&i| self.all[i as usize].is_video())
+            .count();
+        let photos = self.order.len() - videos;
+        let lang = self.lang;
+        let num = |n: usize| group_digits(n, lang);
         let folders = self.settings.folders().len();
-        match self.lang {
-            Lang::Tr => format!("{n} fotoğraf · {folders} klasör"),
-            Lang::En => format!(
-                "{n} photo{} · {folders} folder{}",
-                if self.order.len() == 1 { "" } else { "s" },
-                if folders == 1 { "" } else { "s" }
-            ),
+        let mut parts = Vec::new();
+        if photos > 0 || videos == 0 {
+            parts.push(match lang {
+                Lang::Tr => format!("{} fotoğraf", num(photos)),
+                Lang::En if photos == 1 => "1 photo".to_owned(),
+                Lang::En => format!("{} photos", num(photos)),
+            });
         }
+        if videos > 0 {
+            parts.push(match lang {
+                Lang::En if videos != 1 => format!("{} videos", num(videos)),
+                _ => format!("{} video", num(videos)),
+            });
+        }
+        parts.push(match lang {
+            Lang::Tr => format!("{folders} klasör"),
+            Lang::En if folders == 1 => "1 folder".to_owned(),
+            Lang::En => format!("{folders} folders"),
+        });
+        parts.join(" · ")
     }
 
     /// Tarama ilerlemesi: "Taranıyor… 120 / 4.000".
@@ -280,7 +299,7 @@ impl State {
         }
     }
 
-    /// Satırdaki hücrelerin düzeni: `[{"i":indis,"x":x,"w":genişlik},…]`.
+    /// Satırdaki hücrelerin düzeni: `[{"i":indis,"x":x,"w":genişlik},…]`; videoda `"d":"1:23"` süresi de.
     pub fn cells_json(&self, row: usize) -> String {
         let Some(Row {
             kind: RowKind::Photos { first, count },
@@ -299,11 +318,12 @@ impl State {
             if k > 0 {
                 s.push(',');
             }
-            let _ = write!(
-                s,
-                "{{\"i\":{},\"x\":{x:.2},\"w\":{w:.2}}}",
-                first + k as u32
-            );
+            let i = first + k as u32;
+            let _ = write!(s, "{{\"i\":{i},\"x\":{x:.2},\"w\":{w:.2}");
+            if let Some(p) = self.photo(i as i32).filter(|p| p.is_video()) {
+                let _ = write!(s, ",\"d\":{}", json_string(&duration_text(p.duration_ms)));
+            }
+            s.push('}');
         }
         s.push(']');
         s
@@ -544,12 +564,21 @@ impl State {
                 ),
                 true,
             )
-        } else if matches!(k, "videos" | "util:live" | "util:360") {
+        } else if matches!(k, "util:live" | "util:360") {
             (
                 pick("Yakında", "Coming soon"),
                 pick(
-                    "Video desteği sonraki bir sürümde eklenecek.",
-                    "Video support will be added in a later version.",
+                    "Bu görünüm sonraki bir sürümde eklenecek.",
+                    "This view will be added in a later version.",
+                ),
+                false,
+            )
+        } else if k == "videos" && self.search.trim().is_empty() {
+            (
+                pick("Video yok", "No videos"),
+                pick(
+                    "Kaynak klasörlerinizdeki videolar burada görünür.",
+                    "Videos in your source folders appear here.",
                 ),
                 false,
             )
@@ -691,6 +720,20 @@ pub fn import_files(files: &[String], dest: &str, progress: &dyn Fn(usize, usize
     report
 }
 
+/// Video süresi: "0:07", "12:34", "1:02:03". Bilinmiyorsa boş.
+pub fn duration_text(ms: i64) -> String {
+    if ms <= 0 {
+        return String::new();
+    }
+    let total = (ms + 500) / 1000;
+    let (h, m, s) = (total / 3600, total / 60 % 60, total % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
 /// Binlik ayırıcılı sayı: "12,345" / "12.345".
 pub fn group_digits(n: usize, lang: Lang) -> String {
     let sep = match lang {
@@ -822,6 +865,8 @@ mod tests {
 
     fn photo(i: u32, ratio: (i32, i32), day: u32) -> Photo {
         Photo {
+            kind: library::Kind::Photo,
+            duration_ms: 0,
             path: format!("/r/{i}.jpg"),
             root: "/r".into(),
             folder: "/r".into(),
@@ -904,10 +949,13 @@ mod tests {
         assert_eq!(st.empty_state().unwrap().0, "Sonuç yok");
         st.filter_kind = "deleted".into();
         assert_eq!(st.empty_state().unwrap().0, "Çöp kutusu boş");
-        st.filter_kind = "videos".into();
+        st.filter_kind = "util:live".into();
         assert_eq!(st.empty_state().unwrap().0, "Yakında");
         st.lang = Lang::En;
         assert_eq!(st.empty_state().unwrap().0, "Coming soon");
+        st.search.clear();
+        st.filter_kind = "videos".into();
+        assert_eq!(st.empty_state().unwrap().0, "No videos");
     }
 
     #[test]
@@ -929,6 +977,10 @@ mod tests {
         assert_eq!(group_digits(0, Lang::Tr), "0");
         assert_eq!(group_digits(1234567, Lang::Tr), "1.234.567");
         assert_eq!(group_digits(12345, Lang::En), "12,345");
+        assert_eq!(duration_text(0), "");
+        assert_eq!(duration_text(7_400), "0:07");
+        assert_eq!(duration_text(754_000), "12:34");
+        assert_eq!(duration_text(3_723_000), "1:02:03");
         let r = ImportReport {
             copied: 3,
             skipped: 1,

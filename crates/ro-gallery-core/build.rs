@@ -1,19 +1,26 @@
-// Qt ince kabuğunu (shim/qt_shim.cpp) cxx köprüsüyle derler ve Qt'ye bağlar.
-// Qt'nin yeri pkg-config ile bulunur; ek bağımlılık gerekmez.
+// Qt ince kabuğunu (shim/qt_shim.cpp) ve FFmpeg ince kabuğunu (shim/video_shim.cpp) cxx
+// köprüsüyle derler; Qt ve FFmpeg'e bağlar. Yerleri pkg-config ile bulunur.
 
 use std::process::Command;
 
-const QT_MODULES: [&str; 2] = ["Qt6Core", "Qt6Gui"];
+const MODULES: [&str; 6] = [
+    "Qt6Core",
+    "Qt6Gui",
+    "libavformat",
+    "libavcodec",
+    "libavutil",
+    "libswscale",
+];
 
 fn pkg_config(flag: &str) -> Vec<String> {
     let out = Command::new("pkg-config")
         .arg(flag)
-        .args(QT_MODULES)
+        .args(MODULES)
         .output()
         .unwrap_or_else(|e| panic!("pkg-config çalıştırılamadı: {e}"));
     assert!(
         out.status.success(),
-        "pkg-config {flag} {QT_MODULES:?} başarısız: {}",
+        "pkg-config {flag} {MODULES:?} başarısız: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8_lossy(&out.stdout)
@@ -23,8 +30,12 @@ fn pkg_config(flag: &str) -> Vec<String> {
 }
 
 fn main() {
-    let mut build = cxx_build::bridge("src/qt.rs");
-    build.file("shim/qt_shim.cpp").std("c++17").cpp(true);
+    let mut build = cxx_build::bridges(["src/qt.rs", "src/video.rs"]);
+    build
+        .file("shim/qt_shim.cpp")
+        .file("shim/video_shim.cpp")
+        .std("c++17")
+        .cpp(true);
     for flag in pkg_config("--cflags") {
         if let Some(dir) = flag.strip_prefix("-I") {
             build.include(dir);
@@ -45,4 +56,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/qt.rs");
     println!("cargo:rerun-if-changed=shim/qt_shim.h");
     println!("cargo:rerun-if-changed=shim/qt_shim.cpp");
+    println!("cargo:rerun-if-changed=src/video.rs");
+    println!("cargo:rerun-if-changed=shim/video_shim.h");
+    println!("cargo:rerun-if-changed=shim/video_shim.cpp");
 }

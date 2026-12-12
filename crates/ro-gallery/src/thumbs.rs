@@ -6,12 +6,13 @@
 //! * PNG'nin `Thumb::URI` ve `Thumb::MTime` tEXt parçaları; MTime dosyanınkinden farklıysa yeniden üretilir.
 //! * Çözülemeyen dosyalar `fail/ro-gallery-<sürüm>/` altına işaretlenir ve tekrar denenmez.
 //!
-//! Çözme Qt üzerinden yapılır (çekirdekteki kabuk: `QImageReader::setScaledSize`, otomatik döndürme),
-//! PNG yazımı/okuması saf Rust'tadır.
+//! Fotoğraflar Qt ile (çekirdekteki kabuk: `QImageReader::setScaledSize`, otomatik döndürme),
+//! videolar FFmpeg ile (başa yakın bir kare, döndürmesi uygulanmış) çözülür. PNG yazımı/okuması
+//! saf Rust'tadır. Video küçük resimleri de aynı freedesktop önbelleğindedir (Dolphin'inkiler geçerlidir).
 
 use crate::fmt::file_uri;
 use md5::{Digest, Md5};
-use ro_gallery_core::qt;
+use ro_gallery_core::{library, qt, video};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -108,7 +109,12 @@ impl Thumbnailer {
             return Outcome::Failed;
         }
         let uri = file_uri(path);
-        let Some(img) = qt::load_scaled(path, need.side()) else {
+        let decoded = if library::is_video_file(path) {
+            video::frame(path, need.side())
+        } else {
+            qt::load_scaled(path, need.side())
+        };
+        let Some(img) = decoded else {
             let _ = write_png(&fail, 1, 1, &[0, 0, 0, 0], &self.texts(&uri, mtime));
             return Outcome::Failed;
         };

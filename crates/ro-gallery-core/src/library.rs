@@ -6,6 +6,7 @@ use crate::i18n::Lang;
 use crate::index::{Entry, Index};
 use crate::qstr::{clean_path, cmp_utf16, file_name, search_fold, suffix, to_lower};
 use crate::qt;
+use crate::video;
 use chrono::{Datelike, Local, NaiveDateTime, TimeZone, Timelike};
 use std::collections::HashSet;
 use std::fs;
@@ -13,9 +14,20 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::UNIX_EPOCH;
 
-/// Bir fotoğrafın temel bilgileri.
+/// Kitaplıktaki öğenin türü.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Kind {
+    #[default]
+    Photo,
+    Video,
+}
+
+/// Bir fotoğrafın ya da videonun temel bilgileri.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Photo {
+    pub kind: Kind,
+    /// Videonun süresi (ms); fotoğrafta 0.
+    pub duration_ms: i64,
     /// Kök olarak verilen metin + göreli yol.
     pub path: String,
     /// Kaynak klasör (kullanıcının verdiği kök, olduğu gibi).
@@ -28,13 +40,17 @@ pub struct Photo {
     pub modified_ns: i64,
     /// Yerel saatte tarih (EXIF tarihi, yoksa değişiklik zamanı); milisaniye duyarlığında.
     pub dt: NaiveDateTime,
-    /// EXIF yönlendirmesi uygulanmış boyut (dikey çekilmiş fotoğraf dikeydir).
+    /// EXIF (videoda kapsayıcı) yönlendirmesi uygulanmış boyut (dikey çekilmiş fotoğraf dikeydir).
     /// Boyutu okunamayan dosyada ikisi de 0'dır (bkz. [`Photo::is_unreadable`]).
     pub width: i32,
     pub height: i32,
 }
 
 impl Photo {
+    pub fn is_video(&self) -> bool {
+        self.kind == Kind::Video
+    }
+
     /// Boyutu okunamayan (bozuk ya da desteklenmeyen) dosya.
     pub fn is_unreadable(&self) -> bool {
         self.width <= 0 || self.height <= 0
@@ -63,10 +79,26 @@ const IMAGE_EXTENSIONS: [&str; 16] = [
     "raw", "dng", "ico", "svg",
 ];
 
+/// Video kapsayıcı uzantıları (FFmpeg'in açtığı yaygın biçimler).
+const VIDEO_EXTENSIONS: [&str; 27] = [
+    "mp4", "m4v", "mov", "qt", "mkv", "webm", "avi", "wmv", "asf", "flv", "f4v", "3gp", "3g2",
+    "mts", "m2ts", "ts", "mpg", "mpeg", "mpe", "vob", "ogv", "ogm", "mxf", "dv", "divx", "rm",
+    "rmvb",
+];
+
+fn has_extension(path: &str, list: &[&str]) -> bool {
+    let ext = suffix(path);
+    file_name(path).len() > ext.len() + 1 && list.contains(&to_lower(ext).as_str())
+}
+
 /// Uzantısı bilinen bir görsel biçimi olan dosya. Adı yalnız uzantıdan oluşan dosya (`.jpg`) sayılmaz.
 pub fn is_image_file(path: &str) -> bool {
-    let ext = suffix(path);
-    file_name(path).len() > ext.len() + 1 && IMAGE_EXTENSIONS.contains(&to_lower(ext).as_str())
+    has_extension(path, &IMAGE_EXTENSIONS)
+}
+
+/// Uzantısı bilinen bir video biçimi olan dosya.
+pub fn is_video_file(path: &str) -> bool {
+    has_extension(path, &VIDEO_EXTENSIONS)
 }
 
 /// `QDir(path).path()`: sondaki tek `/` atılır (kök dizin hariç).
@@ -177,16 +209,11 @@ pub fn sort_photos(photos: &mut [Photo]) {
     });
 }
 
-fn photo_with(
-    path: String,
-    root: &str,
-    size: u64,
-    modified_ns: i64,
-    dt: NaiveDateTime,
-    w: i32,
-    h: i32,
-) -> Photo {
+/// Yol, kök, dosya bilgisi ve tarihten öğe; boyut, tür ve süre çağıran tarafından doldurulur.
+fn base_photo(path: String, root: &str, size: u64, modified_ns: i64, dt: NaiveDateTime) -> Photo {
     Photo {
+        kind: Kind::Photo,
+        duration_ms: 0,
         folder: absolute_dir(&path),
         name: file_name(&path).to_owned(),
         size,
@@ -194,23 +221,20 @@ fn photo_with(
         root: root.to_owned(),
         path,
         dt,
-        width: w.max(0),
-        height: h.max(0),
+        width: 0,
+        height: 0,
     }
 }
 
-/// İndeks kaydından fotoğraf (dosyaya dokunmadan).
+/// İndeks kaydından öğe (dosyaya dokunmadan).
 pub(crate) fn photo_from_entry(path: String, e: &Entry) -> Option<Photo> {
     let dt = chrono::DateTime::from_timestamp_millis(e.dt_ms)?.naive_utc();
-    Some(photo_with(
-        path,
-        &e.root,
-        e.size,
-        e.modified_ns,
-        dt,
-        e.width,
-        e.height,
-    ))
+    let mut p = base_photo(path, &e.root, e.size, e.modified_ns, dt);
+    p.kind = e.kind;
+    p.duration_ms = e.duration_ms;
+    p.width = e.width.max(0);
+    p.height = e.height.max(0);
+    Some(p)
 }
 
 /// Aday görsel dosyaları bulunuş sırasıyla (kök sırası, sonra dizin sırası) listeler.
@@ -225,7 +249,7 @@ fn candidate_files(folders: &[String]) -> Vec<(String, &str)> {
         collect_files(Path::new(base), base, &mut files);
         for path in files {
             // Gizli dizinleri (.cache vb.) atla
-            if path.contains("/.") || !is_image_file(&path) {
+            if path.contains("/.") || !(is_image_file(&path) || is_video_file(&path)) {
                 continue;
             }
             out.push((path, root.as_str()));
@@ -234,7 +258,8 @@ fn candidate_files(folders: &[String]) -> Vec<(String, &str)> {
     out
 }
 
-/// Tek dosyanın bilgisi (EXIF tarihi, boyut, Qt'den yönlendirilmiş görsel boyutu).
+/// Tek dosyanın bilgisi. Fotoğrafta EXIF tarihi ve Qt'den yönlendirilmiş boyut; videoda FFmpeg'den
+/// boyut, süre ve kapsayıcının çekim tarihi. Tarih yoksa değişiklik zamanı kullanılır.
 /// Erişilemeyen dosya `None`; boyutu okunamayan dosya 0×0 boyutla gelir. Dosya indekstekiyle
 /// aynıysa (boyut ve değişiklik zamanı) içi okunmaz.
 fn read_photo(path: String, root: &str, cache: Option<&Index>) -> Option<Photo> {
@@ -245,9 +270,27 @@ fn read_photo(path: String, root: &str, cache: Option<&Index>) -> Option<Photo> 
         root.clone_into(&mut p.root);
         return Some(p);
     }
+    if is_video_file(&path) {
+        let probed = video::probe(&path);
+        let dt = probed
+            .as_ref()
+            .and_then(|v| v.created)
+            .unwrap_or_else(|| modified_local(&meta));
+        let mut p = base_photo(path, root, size, mtime, dt);
+        p.kind = Kind::Video;
+        if let Some(v) = probed {
+            p.width = v.width.max(0);
+            p.height = v.height.max(0);
+            p.duration_ms = v.duration_ms;
+        }
+        return Some(p);
+    }
     let dt = exif::date_only(Path::new(&path)).unwrap_or_else(|| modified_local(&meta));
     let (w, h) = qt::read_oriented_size(&path);
-    Some(photo_with(path, root, size, mtime, dt, w, h))
+    let mut p = base_photo(path, root, size, mtime, dt);
+    p.width = w.max(0);
+    p.height = h.max(0);
+    Some(p)
 }
 
 /// [`scan_folders`] ile aynı sonucu verir; dosyalar birkaç iş parçacığında okunur.
@@ -342,7 +385,8 @@ where
         }
     }
     for g in &mut groups {
-        g.subtitle = lang.photo_count(g.photos.len());
+        let videos = g.photos.iter().filter(|p| p.is_video()).count();
+        g.subtitle = lang.media_count(g.photos.len() - videos, videos);
     }
     groups
 }
@@ -370,15 +414,17 @@ pub fn apply_filter<'a>(
         }
         let keep = match kind {
             "favorites" => favorites.contains(&p.path),
-            // 2. adım: videolar ve bu araçlar şimdilik boş
-            "videos" | "util:live" | "util:360" => false,
+            "photos" => !p.is_video(),
+            "videos" => p.is_video(),
+            // Canlı fotoğraf ve 360° henüz yok.
+            "util:live" | "util:360" => false,
             "source" | "album" => p.root == value,
-            "util:panoramas" => p.aspect() >= 2.0,
+            "util:panoramas" => !p.is_video() && p.aspect() >= 2.0,
             "util:screenshots" => {
                 let n = to_lower(&p.name);
-                n.contains("screenshot") || n.contains("ekran")
+                !p.is_video() && (n.contains("screenshot") || n.contains("ekran"))
             }
-            _ => true, // library / photos
+            _ => true, // library
         };
         if keep {
             out.push(p);
@@ -424,6 +470,8 @@ mod tests {
 
     fn photo(path: &str, root: &str, name: &str, ymd: (i32, u32, u32), size: (i32, i32)) -> Photo {
         Photo {
+            kind: Kind::Photo,
+            duration_ms: 0,
             path: path.into(),
             root: root.into(),
             folder: "/x/Dizin".into(),
@@ -449,6 +497,10 @@ mod tests {
         assert!(!is_image_file("t."));
         assert!(!is_image_file("s.jpg.txt"));
         assert!(!is_image_file("ğ.jpg.İ"));
+        assert!(is_video_file("a/Klip.MP4"));
+        assert!(is_video_file("b.mkv"));
+        assert!(!is_video_file(".mov"));
+        assert!(!is_image_file("b.mkv"));
     }
 
     #[test]
@@ -502,6 +554,20 @@ mod tests {
             ["a", "c"]
         );
         assert!(apply_filter(&ps, "videos", "", &fav, &del).is_empty());
+        let mut with_video = ps.clone();
+        with_video[2].kind = Kind::Video;
+        assert_eq!(
+            paths(apply_filter(&with_video, "videos", "", &fav, &del)),
+            ["c"]
+        );
+        assert_eq!(
+            paths(apply_filter(&with_video, "photos", "", &fav, &del)),
+            ["a"]
+        );
+        assert_eq!(
+            paths(apply_filter(&with_video, "library", "", &fav, &del)),
+            ["a", "c"]
+        );
         let all: Vec<&Photo> = ps.iter().collect();
         assert_eq!(apply_search(&all, "").len(), 3);
         assert_eq!(apply_search(&all, "  ").len(), 3);
