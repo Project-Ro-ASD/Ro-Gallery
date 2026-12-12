@@ -1,8 +1,6 @@
 {
     "filters": {
-        "album:tests/parity/fixtures/yok": [
-        ],
-        "album:👨‍👩‍👧 family": [
+        "album:ılık ırmak": [
         ],
         "deleted": [
         ],
@@ -12,9 +10,7 @@
         ],
         "photos": [
         ],
-        "source:tests/parity/fixtures/yok": [
-        ],
-        "source:👨‍👩‍👧 family": [
+        "source:ılık ırmak": [
         ],
         "util:360": [
         ],

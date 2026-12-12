@@ -1,0 +1,17 @@
+{
+    "deleted": [
+        "/kağıt.jpg",
+        "/yüzde%20.jpg"
+    ],
+    "favorites": [
+        "/yalniz-bir.jpg"
+    ],
+    "folders": [
+        "/a,b/klasör",
+        "/tek",
+        "/tırnak \"iç\""
+    ],
+    "grouping": "months",
+    "rowHeight": 190,
+    "showUnreadable": false
+}

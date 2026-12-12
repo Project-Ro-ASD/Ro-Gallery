@@ -2,13 +2,13 @@
     "filters": {
         "album:INI]": [
         ],
-        "album:KÖK...": [
-        ],
         "album:METİN]...": [
         ],
         "album:[--search": [
         ],
-        "album:straße": [
+        "album:[--settings": [
+        ],
+        "album:é": [
         ],
         "deleted": [
         ],
@@ -20,13 +20,13 @@
         ],
         "source:INI]": [
         ],
-        "source:KÖK...": [
-        ],
         "source:METİN]...": [
         ],
         "source:[--search": [
         ],
-        "source:straße": [
+        "source:[--settings": [
+        ],
+        "source:é": [
         ],
         "util:360": [
         ],

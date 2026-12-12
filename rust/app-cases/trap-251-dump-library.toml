@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--dump-library", "é", "INI]", "[--search", "METİN]...", "KÖK..."]
-status.code = 0
-fs.sandbox = true

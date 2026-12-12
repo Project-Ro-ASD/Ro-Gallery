@@ -1,9 +1,9 @@
 %global debug_package %{nil}
 
 Name:           ro-gallery
-Version:        0.3.0
+Version:        0.4.0
 Release:        1%{?dist}
-Summary:        Local photo library and viewer for Ro-ASD
+Summary:        Local photo and video library and viewer for Ro-ASD
 # ro-gallery: GPL-3.0-or-later. Bundled Rust crates (see LICENSE.dependencies):
 # MIT OR Apache-2.0, MIT OR Zlib OR Apache-2.0, 0BSD OR MIT OR Apache-2.0, MIT, Zlib.
 License:        GPL-3.0-or-later AND MIT AND Zlib AND (MIT OR Apache-2.0) AND (MIT OR Zlib OR Apache-2.0) AND (0BSD OR MIT OR Apache-2.0)
@@ -20,6 +20,13 @@ BuildRequires:  gcc-c++
 BuildRequires:  pkgconf-pkg-config
 BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtdeclarative-devel
+# Video: libmpv for playback, FFmpeg for metadata and thumbnails. pkgconfig() names so that
+# Fedora's ffmpeg-free and RPM Fusion's ffmpeg both satisfy them (same sonames at run time).
+BuildRequires:  pkgconfig(mpv)
+BuildRequires:  pkgconfig(libavformat)
+BuildRequires:  pkgconfig(libavcodec)
+BuildRequires:  pkgconfig(libavutil)
+BuildRequires:  pkgconfig(libswscale)
 # %%check: the recorded parity cases read WebP and TIFF sizes through this plugin.
 BuildRequires:  qt6-qtimageformats
 BuildRequires:  python3
@@ -35,9 +42,11 @@ Requires:       qt6-qtimageformats
 Requires:       qt6-qtsvg
 
 %description
-Ro-Gallery is a native photo library and viewer for Ro-ASD, written in Rust
-with a Qt Quick and Kirigami interface. It supports local folders, date
-grouping, filename search, favorites, zoom and pan.
+Ro-Gallery is a native photo and video library and viewer for Ro-ASD,
+written in Rust with a Qt Quick and Kirigami interface. It supports local
+folders, date grouping, search, favorites, zoom and pan. Videos play with
+libmpv: subtitles (embedded and sidecar files), audio tracks, playback
+speed, full screen and Plasma media controls (MPRIS).
 
 %prep
 %autosetup -a1

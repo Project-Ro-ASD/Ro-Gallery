@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "ılık ırmak", "ÇIKIŞ.ini"]
+args = ["--dump-settings", "tests/parity/settings/ozel.ini", "a b"]
 status.code = 0
 fs.sandbox = true

@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "a b", "ÇIKIŞ.ini"]
+args = ["--dump-settings", "👨‍👩‍👧 family", "ÇIKIŞ.ini"]
 status.code = 0
 fs.sandbox = true

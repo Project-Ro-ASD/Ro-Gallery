@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--exif-date", "tests/parity/fixtures/kok-a/2024-yaz/aksam.jpg", "tests/parity/fixtures/kok-a/2024-yaz/plaj.jpg", "tests/parity/fixtures/kok-a/dijital.jpg", "日本語", "tests/parity/fixtures/kok-a/exifsiz.jpg", "tests/parity/fixtures/kok-a/dondurulmus.jpg", "tests/parity/fixtures/kok-a/BUYUK.JPG", "tests/parity/fixtures/kok-a/bozuk.jpg", "tests/parity/fixtures/kok-b/fotoğraf ç.jpg", "tests/parity/fixtures/kok-b/dikey.jpg", "tests/parity/fixtures/kok-a/panorama.png", "yok.jpg"]
-status.code = 0
-fs.sandbox = true

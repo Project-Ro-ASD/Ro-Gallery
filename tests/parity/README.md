@@ -20,6 +20,7 @@ Arayüz bu kayda dahil değildir. Arayüz ekran görüntüsü ve kontrol listesi
 | Dosya | Görev |
 | --- | --- |
 | `make-fixtures.py` | Örnek fotoğrafları üretir. Kişisel fotoğraf kullanılmaz. Çıktısı `fixtures/` repoya eklidir. |
+| `make-video-fixtures.sh` | Örnek videoları (`fixtures/kok-b/klipler/`: VP9, 90° döndürülmüş MPEG-4, bozuk MKV) ffmpeg ile üretir. |
 | `settings/*.ini` | Ayar dosyası örnekleri. Qt'nin INI tuhaflıklarını da kapsar: tırnak, `\x` kaçışı, boş liste, `@Invalid()`. |
 | `run.sh` | Ortamı (`TZ=UTC`, `LC_ALL=C.UTF-8`) ve EXIF'siz dosyaların değişiklik zamanlarını sabitler, sonra ikiliyi çalıştırır. |
 | `inputs.jsonl` | Kaydedilecek vakalar (Rust Anything `app record --inputs` biçimi). |

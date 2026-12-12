@@ -1,20 +1,23 @@
 # Ro-Gallery
 
 Ro-ASD için Rust ile, Qt Quick ve Kirigami arayüzüyle (cxx-qt) geliştirilen yerel
-fotoğraf kitaplığı ve görüntüleyici. Görünümü Ro tema kurallarına uyar. Proje geliştirme aşamasındadır; henüz Ro-Repo üzerinden yayınlanmaz.
+fotoğraf ve video kitaplığı ve görüntüleyici. Görünümü Ro tema kurallarına uyar. Proje geliştirme aşamasındadır; henüz Ro-Repo üzerinden yayınlanmaz.
 
 Fotoğrafları seçilen klasörlerden tarar, çekim tarihine göre gruplar, dosya ve
 klasör adına göre arar ve favorilere ekler. Görüntüleyicide yakınlaştırma, kaydırma
 ve klavye ile gezinme bulunur. Fotoğraflar bilgisayarda kalır; **İçe Aktar** eylemi
 dosyaları ilk kaynak klasöre kopyalar. Arayüz sistem diline göre Türkçe ya da
-İngilizcedir. Video ve bazı yardımcı gezinme öğeleri henüz uygulanmamıştır.
+İngilizcedir. Videolar libmpv ile oynatılır (altyazı, ses parçası, hız, tam ekran,
+Plasma medya denetimleri). Canlı fotoğraf ve 360° görünümleri henüz yoktur.
 
 ## Fedora 44 üzerinde geliştirme
 
 ```bash
 sudo dnf install cargo rust rustfmt clippy gcc-c++ pkgconf-pkg-config qt6-qtbase-devel \
     qt6-qtdeclarative-devel qt6-qtimageformats qt6-qtsvg kf6-kirigami kf6-qqc2-desktop-style \
-    ro-theme python3 desktop-file-utils appstream rpm-build cargo-rpm-macros
+    ro-theme python3 desktop-file-utils appstream rpm-build cargo-rpm-macros \
+    mpv-devel libavformat-free-devel libavcodec-free-devel libavutil-free-devel \
+    libswscale-free-devel
 ./run.sh
 ```
 
@@ -39,6 +42,11 @@ sistemine dosya yüklenmez.
 - **Yıllar / Aylar / Günler** ile gruplamayı, sürgü ile küçük resim boyutunu değiştirin.
 - Arama dosya adında ve dosyanın bulunduğu klasörün adında yapılır; büyük/küçük harf ve
   Türkçe I/İ/ı/i ayrımı yok sayılır.
+- Videoya çift tıklayınca oynatıcı açılır. `Boşluk` oynatır/duraklatır, `←` / `→` 5 sn
+  (`Shift` ile 30 sn) atlar, `↑` / `↓` sesi, `M` sessizi, `F11` ya da çift tıklama tam
+  ekranı değiştirir; `PageUp` / `PageDown` öğeler arasında gezinir. Videonun yanındaki
+  altyazı dosyaları (ya da `sub`, `subs`, `Altyazı` klasörlerindekiler) kendiliğinden
+  yüklenir; altyazı menüsünden başka bir dosya eklenebilir.
 - **Ayarlar** (sol alt): bozuk ya da desteklenmeyen dosyalar varsayılan olarak gizlenir;
   "Tanımlanamayan görselleri göster" açılırsa uyarı simgeli boş bir kutu olarak görünür.
 - Fotoğrafa çift tıklayarak görüntüleyiciyi açın. Tekerlek yakınlaştırır;
@@ -59,11 +67,25 @@ gösterilir, arka plandaki tarama yalnız değişen dosyaları (boyut ya da değ
 zamanı) yeniden okur. Silinirse ilk açılışta yeniden oluşur. XDG ortam değişkenleri
 desteklenir.
 
+## Video biçimleri
+
+Tanınan uzantılar: mp4, m4v, mov, qt, mkv, webm, avi, wmv, asf, flv, f4v, 3gp, 3g2,
+mts, m2ts, ts, mpg, mpeg, mpe, vob, ogv, ogm, mxf, dv, divx, rm, rmvb. Üst veri,
+küçük resim ve oynatma aynı FFmpeg kitaplıklarını kullanır; açılabilen her video
+oynatılabilir. Fedora'nın FFmpeg'i (`ffmpeg-free`) VP8/VP9, AV1, Theora, MPEG-2 ve
+MPEG-4 Part 2'yi açar; H.264 Cisco OpenH264 ile açılır; H.265/HEVC açılmaz. RPM
+Fusion'ın FFmpeg'i kuruluysa uygulama değişiklik gerekmeden onu kullanır. Açılamayan
+video ızgarada uyarı simgesiyle (ayara göre) ve oynatıcıda açıklamayla gösterilir.
+
+Oynatıcı az kaynak için hızlı ölçekleme (`profile=fast`), donanım çözücü
+(`hwdec=auto-safe`, VA-API) ve 64 MB ön bellek kullanır. Sorun ararken
+`RO_GALLERY_MPV_LOG=v ro-gallery` mpv'nin ayrıntılı kaydını verir.
+
 ## Kontroller ve paketleme
 
 ```bash
 bash tools/project-ci
-bash tools/build-rpm 0.3.0 x86_64 "$PWD/release-rpms"
+bash tools/build-rpm 0.4.0 x86_64 "$PWD/release-rpms"
 ```
 
 RPM derlemesi Fedora 44 üzerinde, hedef mimaride çalıştırılır; `x86_64` ve

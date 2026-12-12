@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--dump-library", "--search", "klipler", "--search", "DİKEY", "--search", "webm", "İstanbul"]
+status.code = 0
+fs.sandbox = true

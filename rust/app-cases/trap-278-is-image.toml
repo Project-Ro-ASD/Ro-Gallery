@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--is-image", "a.jpg", "b.JPEG", "c.Png", "👍🏽 thumbs", "e.HEIF", "f.avif", "g.jxl", "h.raw", "i.dng", "j.svg", "k.ico", "l.tif", "m.tiff", "n.bmp", "o.gif", "p.webp", "q.mp4", "r.txt", "noktasiz", ".jpg", "s.jpg.txt", "t.", "ğ.JPG"]
-status.code = 0
-fs.sandbox = true

@@ -1,42 +1,45 @@
 {
     "filters": {
         "album:tests/parity/fixtures/kok-a": [
-            1,
             2,
             3,
-            6,
-            7,
+            4,
+            5,
             8,
+            9,
             10,
             11,
             12,
             13,
             14,
             15,
-            16
+            17,
+            18,
+            19
         ],
         "album:tests/parity/fixtures/kok-b": [
             0,
-            5,
-            17
+            1,
+            6,
+            7,
+            16,
+            20
         ],
         "deleted": [
-            4,
-            9
         ],
         "favorites": [
-            0,
-            7
         ],
         "library": [
             0,
             1,
             2,
             3,
+            4,
             5,
             6,
             7,
             8,
+            9,
             10,
             11,
             12,
@@ -44,58 +47,71 @@
             14,
             15,
             16,
-            17
+            17,
+            18,
+            19,
+            20
         ],
         "photos": [
             0,
-            1,
             2,
             3,
+            4,
             5,
-            6,
             7,
             8,
+            9,
             10,
             11,
             12,
             13,
             14,
             15,
-            16,
-            17
+            17,
+            18,
+            19,
+            20
         ],
         "source:tests/parity/fixtures/kok-a": [
-            1,
             2,
             3,
-            6,
-            7,
+            4,
+            5,
             8,
+            9,
             10,
             11,
             12,
             13,
             14,
             15,
-            16
+            17,
+            18,
+            19
         ],
         "source:tests/parity/fixtures/kok-b": [
             0,
-            5,
-            17
+            1,
+            6,
+            7,
+            16,
+            20
         ],
         "util:360": [
         ],
         "util:live": [
         ],
         "util:panoramas": [
-            7
+            9
         ],
         "util:screenshots": [
-            10,
-            13
+            12,
+            15
         ],
         "videos": [
+            1,
+            6,
+            16
         ]
     },
     "groups": {
@@ -103,108 +119,123 @@
             {
                 "label": "July 20, 2024",
                 "photos": [
-                    0
+                    0,
+                    1
                 ],
-                "subtitle": "1 photo"
+                "subtitle": "1 photo · 1 video"
             },
             {
                 "label": "July 15, 2024",
                 "photos": [
-                    1,
                     2,
                     3,
-                    4
+                    4,
+                    5
                 ],
                 "subtitle": "4 photos"
             },
             {
-                "label": "July 3, 2023",
-                "photos": [
-                    5
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "July 2, 2023",
+                "label": "July 6, 2023",
                 "photos": [
                     6
                 ],
-                "subtitle": "1 photo"
+                "subtitle": "1 video"
             },
             {
-                "label": "July 1, 2023",
+                "label": "July 3, 2023",
                 "photos": [
                     7
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "June 29, 2023",
+                "label": "July 2, 2023",
                 "photos": [
                     8
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "June 28, 2023",
+                "label": "July 1, 2023",
                 "photos": [
                     9
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "June 27, 2023",
+                "label": "June 29, 2023",
                 "photos": [
                     10
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "June 24, 2023",
+                "label": "June 28, 2023",
                 "photos": [
                     11
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "June 23, 2023",
+                "label": "June 27, 2023",
                 "photos": [
                     12
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "June 22, 2023",
+                "label": "June 24, 2023",
                 "photos": [
                     13
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "March 1, 2023",
+                "label": "June 23, 2023",
                 "photos": [
                     14
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "December 31, 2022",
+                "label": "June 22, 2023",
                 "photos": [
                     15
                 ],
                 "subtitle": "1 photo"
             },
             {
-                "label": "May 5, 2021",
+                "label": "May 1, 2023",
                 "photos": [
                     16
+                ],
+                "subtitle": "1 video"
+            },
+            {
+                "label": "March 1, 2023",
+                "photos": [
+                    17
+                ],
+                "subtitle": "1 photo"
+            },
+            {
+                "label": "December 31, 2022",
+                "photos": [
+                    18
+                ],
+                "subtitle": "1 photo"
+            },
+            {
+                "label": "May 5, 2021",
+                "photos": [
+                    19
                 ],
                 "subtitle": "1 photo"
             },
             {
                 "label": "February 29, 2020",
                 "photos": [
-                    17
+                    20
                 ],
                 "subtitle": "1 photo"
             }
@@ -217,56 +248,65 @@
                     1,
                     2,
                     3,
-                    4
+                    4,
+                    5
                 ],
-                "subtitle": "5 photos"
+                "subtitle": "5 photos · 1 video"
             },
             {
                 "label": "July 2023",
                 "photos": [
-                    5,
                     6,
-                    7
+                    7,
+                    8,
+                    9
                 ],
-                "subtitle": "3 photos"
+                "subtitle": "3 photos · 1 video"
             },
             {
                 "label": "June 2023",
                 "photos": [
-                    8,
-                    9,
                     10,
                     11,
                     12,
-                    13
+                    13,
+                    14,
+                    15
                 ],
                 "subtitle": "6 photos"
             },
             {
+                "label": "May 2023",
+                "photos": [
+                    16
+                ],
+                "subtitle": "1 video"
+            },
+            {
                 "label": "March 2023",
                 "photos": [
-                    14
+                    17
                 ],
                 "subtitle": "1 photo"
             },
             {
                 "label": "December 2022",
                 "photos": [
-                    15
+                    18
                 ],
                 "subtitle": "1 photo"
             },
             {
                 "label": "May 2021",
                 "photos": [
-                    16
+                    19
                 ],
                 "subtitle": "1 photo"
             },
             {
                 "label": "February 2020",
                 "photos": [
-                    17
+                    20
                 ],
                 "subtitle": "1 photo"
             }
@@ -279,14 +319,14 @@
                     1,
                     2,
                     3,
-                    4
+                    4,
+                    5
                 ],
-                "subtitle": "5 photos"
+                "subtitle": "5 photos · 1 video"
             },
             {
                 "label": "2023",
                 "photos": [
-                    5,
                     6,
                     7,
                     8,
@@ -295,28 +335,31 @@
                     11,
                     12,
                     13,
-                    14
+                    14,
+                    15,
+                    16,
+                    17
                 ],
-                "subtitle": "10 photos"
+                "subtitle": "10 photos · 2 videos"
             },
             {
                 "label": "2022",
                 "photos": [
-                    15
+                    18
                 ],
                 "subtitle": "1 photo"
             },
             {
                 "label": "2021",
                 "photos": [
-                    16
+                    19
                 ],
                 "subtitle": "1 photo"
             },
             {
                 "label": "2020",
                 "photos": [
-                    17
+                    20
                 ],
                 "subtitle": "1 photo"
             }
@@ -332,6 +375,18 @@
             "root": "tests/parity/fixtures/kok-b",
             "size": 2603,
             "width": 400
+        },
+        {
+            "dt": "2024-07-20T09:15:00",
+            "duration": 1008,
+            "folder": "[CWD]/tests/parity/fixtures/kok-b/klipler",
+            "height": 90,
+            "kind": "video",
+            "name": "yatay.webm",
+            "path": "tests/parity/fixtures/kok-b/klipler/yatay.webm",
+            "root": "tests/parity/fixtures/kok-b",
+            "size": 9313,
+            "width": 160
         },
         {
             "dt": "2024-07-15T20:30:00",
@@ -372,6 +427,18 @@
             "root": "tests/parity/fixtures/kok-a",
             "size": 2603,
             "width": 400
+        },
+        {
+            "dt": "2023-07-06T00:00:00",
+            "duration": 0,
+            "folder": "[CWD]/tests/parity/fixtures/kok-b/klipler",
+            "height": 0,
+            "kind": "video",
+            "name": "bozuk.mkv",
+            "path": "tests/parity/fixtures/kok-b/klipler/bozuk.mkv",
+            "root": "tests/parity/fixtures/kok-b",
+            "size": 22,
+            "width": 0
         },
         {
             "dt": "2023-07-03T00:00:00",
@@ -464,6 +531,18 @@
             "width": 320
         },
         {
+            "dt": "2023-05-01T08:30:00",
+            "duration": 1000,
+            "folder": "[CWD]/tests/parity/fixtures/kok-b/klipler",
+            "height": 160,
+            "kind": "video",
+            "name": "dikey.mp4",
+            "path": "tests/parity/fixtures/kok-b/klipler/dikey.mp4",
+            "root": "tests/parity/fixtures/kok-b",
+            "size": 12144,
+            "width": 90
+        },
+        {
             "dt": "2023-03-01T08:00:00",
             "folder": "[CWD]/tests/parity/fixtures/kok-a",
             "height": 300,
@@ -510,28 +589,44 @@
         ],
         "kok-b": [
             0,
-            17
+            20
         ],
         "screenshot": [
-            13
+            15
         ],
         "xyz": [
         ],
         "yaz": [
-            1,
-            2,
-            3
-        ],
-        "ı": [
             2,
             3,
+            4,
+            5
+        ],
+        "İ": [
+            1,
+            3,
+            4,
             6,
             8,
+            10,
             11,
-            14,
-            17
+            13,
+            16,
+            17,
+            20
         ],
-        "日本語": [
+        "ı": [
+            1,
+            3,
+            4,
+            6,
+            8,
+            10,
+            11,
+            13,
+            16,
+            17,
+            20
         ]
     }
 }

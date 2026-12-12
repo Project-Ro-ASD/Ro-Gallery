@@ -1,14 +1,8 @@
 {
     "filters": {
-        "album:INI]": [
+        "album:é": [
         ],
-        "album:KÖK...": [
-        ],
-        "album:METİN]...": [
-        ],
-        "album:[--search": [
-        ],
-        "album:日本語": [
+        "album:tests/parity/fixtures/yok": [
         ],
         "deleted": [
         ],
@@ -18,15 +12,9 @@
         ],
         "photos": [
         ],
-        "source:INI]": [
+        "source:é": [
         ],
-        "source:KÖK...": [
-        ],
-        "source:METİN]...": [
-        ],
-        "source:[--search": [
-        ],
-        "source:日本語": [
+        "source:tests/parity/fixtures/yok": [
         ],
         "util:360": [
         ],

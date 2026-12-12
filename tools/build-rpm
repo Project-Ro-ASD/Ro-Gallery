@@ -12,7 +12,9 @@ OUTDIR="${3:-}"
 # CI containers start with only rpm and python3. Local builds never install packages.
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     dnf install -y rpm-build cargo-rpm-macros rust cargo gcc-c++ pkgconf-pkg-config qt6-qtbase-devel \
-        qt6-qtdeclarative-devel qt6-qtimageformats python3 desktop-file-utils appstream
+        qt6-qtdeclarative-devel qt6-qtimageformats python3 desktop-file-utils appstream \
+        'pkgconfig(mpv)' 'pkgconfig(libavformat)' 'pkgconfig(libavcodec)' 'pkgconfig(libavutil)' \
+        'pkgconfig(libswscale)'
 fi
 mkdir -p "$OUTDIR"
 OUTDIR="$(realpath "$OUTDIR")"

@@ -1,28 +1,32 @@
 {
     "filters": {
-        "album:tests/parity/fixtures/kok-b": [
-            0,
-            1,
-            2
+        "album:INI]": [
+        ],
+        "album:KÖK...": [
+        ],
+        "album:[--search": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:👍🏽 thumbs": [
         ],
         "deleted": [
         ],
         "favorites": [
         ],
         "library": [
-            0,
-            1,
-            2
         ],
         "photos": [
-            0,
-            1,
-            2
         ],
-        "source:tests/parity/fixtures/kok-b": [
-            0,
-            1,
-            2
+        "source:INI]": [
+        ],
+        "source:KÖK...": [
+        ],
+        "source:[--search": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:👍🏽 thumbs": [
         ],
         "util:360": [
         ],
@@ -37,106 +41,13 @@
     },
     "groups": {
         "days": [
-            {
-                "label": "July 20, 2024",
-                "photos": [
-                    0
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "July 3, 2023",
-                "photos": [
-                    1
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "February 29, 2020",
-                "photos": [
-                    2
-                ],
-                "subtitle": "1 photo"
-            }
         ],
         "months": [
-            {
-                "label": "July 2024",
-                "photos": [
-                    0
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "July 2023",
-                "photos": [
-                    1
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "February 2020",
-                "photos": [
-                    2
-                ],
-                "subtitle": "1 photo"
-            }
         ],
         "years": [
-            {
-                "label": "2024",
-                "photos": [
-                    0
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "2023",
-                "photos": [
-                    1
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "2020",
-                "photos": [
-                    2
-                ],
-                "subtitle": "1 photo"
-            }
         ]
     },
     "photos": [
-        {
-            "dt": "2024-07-20T12:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-b",
-            "height": 300,
-            "name": "fotoğraf ç.jpg",
-            "path": "tests/parity/fixtures/kok-b/fotoğraf ç.jpg",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 2603,
-            "width": 400
-        },
-        {
-            "dt": "2023-07-03T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-b/alt",
-            "height": 48,
-            "name": "2019.bmp",
-            "path": "tests/parity/fixtures/kok-b/alt/2019.bmp",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 9270,
-            "width": 64
-        },
-        {
-            "dt": "2020-02-29T12:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-b",
-            "height": 900,
-            "name": "dikey.jpg",
-            "path": "tests/parity/fixtures/kok-b/dikey.jpg",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 5035,
-            "width": 300
-        }
     ],
     "search": {
     }
