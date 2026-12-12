@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--dump-library", "tests/parity/fixtures/yok", "ılık ırmak"]
-status.code = 0
-fs.sandbox = true

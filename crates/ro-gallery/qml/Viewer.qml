@@ -4,12 +4,15 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
 
-// Tek fotoğraf görüntüleyici. Önce pencere boyutunda (× DPR) çözülür; yalnızca sığdırmanın ötesine
+// Tek fotoğraf ya da video görüntüleyici (video: VideoPlayer.qml). Önce pencere boyutunda (× DPR) çözülür; yalnızca sığdırmanın ötesine
 // yakınlaşılınca tam çözünürlük yüklenir. Komşu fotoğraflar önceden çözülür, sayfadan çıkınca bırakılır.
 FocusScope {
     id: viewer
 
     property var gallery
+    property bool fullScreen: false
+    signal fullScreenToggled()
+    readonly property bool video: gallery.viewerVideo
     readonly property real dpr: Screen.devicePixelRatio
     readonly property bool deletedView: gallery.filterKind === "deleted"
 
@@ -68,8 +71,27 @@ FocusScope {
     }
 
     Keys.onPressed: event => {
+        const p = playerLoader.item
+        if (video && p) {
+            switch (event.key) {
+            case Qt.Key_Space: p.mpv.togglePause(); p.wake(); event.accepted = true; return
+            case Qt.Key_Left: p.seekBy(event.modifiers & Qt.ShiftModifier ? -30 : -5); event.accepted = true; return
+            case Qt.Key_Right: p.seekBy(event.modifiers & Qt.ShiftModifier ? 30 : 5); event.accepted = true; return
+            case Qt.Key_Up: p.changeVolume(5); event.accepted = true; return
+            case Qt.Key_Down: p.changeVolume(-5); event.accepted = true; return
+            case Qt.Key_M: p.mpv.muted = !p.mpv.muted; p.wake(); event.accepted = true; return
+            }
+        }
         switch (event.key) {
-        case Qt.Key_Escape: gallery.closeViewer(); break
+        case Qt.Key_Escape:
+            if (fullScreen)
+                fullScreenToggled()
+            else
+                gallery.closeViewer()
+            break
+        case Qt.Key_F11: fullScreenToggled(); break
+        case Qt.Key_PageUp: gallery.navigateViewer(-1); break
+        case Qt.Key_PageDown: gallery.navigateViewer(1); break
         case Qt.Key_Left: gallery.navigateViewer(-1); break
         case Qt.Key_Right: gallery.navigateViewer(1); break
         case Qt.Key_Plus:
@@ -128,8 +150,22 @@ FocusScope {
                 Layout.fillHeight: true
                 clip: true
 
+                Loader {
+                    id: playerLoader
+                    anchors.fill: parent
+                    // Oynatıcı yalnız video açıkken vardır (mpv fotoğraflarda bellek tutmaz).
+                    active: viewer.video
+                    visible: active
+                    sourceComponent: VideoPlayer {
+                        gallery: viewer.gallery
+                        fullScreen: viewer.fullScreen
+                        onFullScreenToggled: viewer.fullScreenToggled()
+                    }
+                }
+
                 Item {
                     id: stage
+                    visible: !viewer.video
                     width: viewer.nw * viewer.zoom / viewer.dpr
                     height: viewer.nh * viewer.zoom / viewer.dpr
                     x: area.width / 2 + viewer.panX - width / 2
@@ -145,7 +181,7 @@ FocusScope {
                     Image {
                         id: low
                         anchors.fill: parent
-                        source: viewer.gallery.viewerUrl
+                        source: viewer.video ? "" : viewer.gallery.viewerUrl
                         asynchronous: true
                         autoTransform: true
                         fillMode: Image.Stretch
@@ -154,7 +190,7 @@ FocusScope {
                     Image {
                         id: full
                         anchors.fill: parent
-                        source: viewer.needFull ? viewer.gallery.viewerUrl : ""
+                        source: viewer.needFull && !viewer.video ? viewer.gallery.viewerUrl : ""
                         asynchronous: true
                         autoTransform: true
                         fillMode: Image.Stretch
@@ -180,12 +216,14 @@ FocusScope {
                 }
 
                 WheelHandler {
+                    enabled: !viewer.video
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: event => viewer.zoomAt(point.position.x, point.position.y,
                                                     Math.pow(1.0016, event.angleDelta.y))
                 }
                 DragHandler {
                     id: drag
+                    enabled: !viewer.video
                     target: null
                     property point last
                     onActiveChanged: if (active) last = centroid.position
@@ -200,6 +238,7 @@ FocusScope {
                     cursorShape: active ? Qt.ClosedHandCursor : Qt.ArrowCursor
                 }
                 TapHandler {
+                    enabled: !viewer.video
                     onDoubleTapped: viewer.fitted ? viewer.actualSize() : viewer.fit()
                 }
             }
@@ -212,8 +251,9 @@ FocusScope {
         }
     }
 
-    // Alt araç çubuğu: yüzer, camsı yüzey.
+    // Alt araç çubuğu: yüzer, camsı yüzey (video: oynatıcının kendi çubuğu).
     Rectangle {
+        visible: !viewer.video
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: RoTheme.RoTokens.spaceLg

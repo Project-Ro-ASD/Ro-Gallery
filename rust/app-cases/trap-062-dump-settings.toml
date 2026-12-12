@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", ""]
-status.code = 2
+args = ["--dump-settings", "tests/parity/settings/ozel.ini", "日本語"]
+status.code = 0
 fs.sandbox = true

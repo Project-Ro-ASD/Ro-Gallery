@@ -1,12 +1,12 @@
 {
     ".jpg": false,
     "a.jpg": true,
-    "b.JPEG": true,
     "c.Png": true,
     "d.heic": true,
     "e.HEIF": true,
     "f.avif": true,
     "g.jxl": true,
+    "h.raw": true,
     "i.dng": true,
     "j.svg": true,
     "k.ico": true,

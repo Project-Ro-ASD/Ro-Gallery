@@ -7,10 +7,13 @@ RO_THEME_COMMIT=ce450518091e7f1e71cd23a4343bd36a9a1e63b7
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     dnf install -y cargo rust rustfmt clippy gcc-c++ pkgconf-pkg-config qt6-qtbase-devel \
         qt6-qtdeclarative-devel qt6-qtimageformats qt6-qtsvg kf6-kirigami kf6-qqc2-desktop-style \
-        mesa-dri-drivers python3 desktop-file-utils appstream git
+        mesa-dri-drivers python3 desktop-file-utils appstream git \
+        'pkgconfig(mpv)' 'pkgconfig(libavformat)' 'pkgconfig(libavcodec)' 'pkgconfig(libavutil)' \
+        'pkgconfig(libswscale)'
 fi
 python3 tools/validate-roasd-app.py
-bash -n run.sh install.sh tools/project-ci tools/build-rpm tests/parity/run.sh
+bash -n run.sh install.sh tools/project-ci tools/build-rpm tests/parity/run.sh \
+    tests/parity/make-video-fixtures.sh
 desktop-file-validate ro-gallery.desktop
 appstreamcli validate --no-net data/org.roasd.RoGallery.metainfo.xml
 

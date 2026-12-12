@@ -2,8 +2,8 @@
 Type=Application
 Name=Ro-Gallery
 Name[tr]=Ro-Gallery
-Comment=Photo library and viewer
-Comment[tr]=Fotoğraf kitaplığı ve görüntüleyici
+Comment=Photo and video library and viewer
+Comment[tr]=Fotoğraf ve video kitaplığı ve görüntüleyici
 Exec=ro-gallery
 Icon=ro-gallery
 Terminal=false

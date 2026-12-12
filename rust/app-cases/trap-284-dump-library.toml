@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--dump-library", "--settings", "tests/parity/settings/normal.ini", "--search", "yaz", "--search", "FOTOĞRAF", "--search", "screenshot", "--search", "kok-b", "--search", "İ", "--search", "ı", "--search", "xyz", "日本語", "tests/parity/fixtures/kok-b"]
-status.code = 0
-fs.sandbox = true

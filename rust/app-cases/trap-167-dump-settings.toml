@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "👨‍👩‍👧 family", "cikti.ini"]
-status.code = 0
+args = ["--dump-settings", "a b"]
+status.code = 2
 fs.sandbox = true

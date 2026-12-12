@@ -121,6 +121,11 @@ fn dump_library(args: &[String]) -> i32 {
         o.insert("dt", Json::str(library::format_dt(&p.dt)));
         o.insert("width", Json::Int(i64::from(p.width)));
         o.insert("height", Json::Int(i64::from(p.height)));
+        // Fotoğrafların çıktısı değişmez; videolarda tür ve süre eklenir.
+        if p.is_video() {
+            o.insert("kind", Json::str("video"));
+            o.insert("duration", Json::Int(p.duration_ms));
+        }
         photo_arr.push(Json::Object(o));
     }
 

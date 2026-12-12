@@ -1,6 +1,8 @@
 {
     "filters": {
-        "album:a b": [
+        "album:tests/parity/fixtures/yok": [
+        ],
+        "album:👨‍👩‍👧 family": [
         ],
         "deleted": [
         ],
@@ -10,7 +12,9 @@
         ],
         "photos": [
         ],
-        "source:a b": [
+        "source:tests/parity/fixtures/yok": [
+        ],
+        "source:👨‍👩‍👧 family": [
         ],
         "util:360": [
         ],

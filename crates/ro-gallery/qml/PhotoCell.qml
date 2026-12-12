@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
 
@@ -11,6 +12,8 @@ Item {
     property int photoIndex: -1
     property string thumb: ""
     property real dpr: 1
+    property bool isVideo: false
+    property string duration: ""
     readonly property bool current: gallery.currentIndex === photoIndex
     readonly property bool hovered: hover.hovered
     readonly property bool failed: thumb === "!"
@@ -41,6 +44,35 @@ Item {
         width: Kirigami.Units.iconSizes.medium
         height: width
         opacity: RoTheme.RoTokens.opacityDisabled
+    }
+
+    // Video: sağ altta oynat simgesi ve süre.
+    Rectangle {
+        visible: cell.isVideo && cell.width > Kirigami.Units.gridUnit * 3
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: RoTheme.RoTokens.spaceSm
+        radius: RoTheme.RoTokens.radiusSm
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, RoTheme.RoTokens.opacityGlassStrong)
+        implicitWidth: badge.implicitWidth + 2 * RoTheme.RoTokens.spaceSm
+        implicitHeight: badge.implicitHeight + RoTheme.RoTokens.spaceXs
+        width: implicitWidth
+        height: implicitHeight
+        RowLayout {
+            id: badge
+            anchors.centerIn: parent
+            spacing: RoTheme.RoTokens.spaceXs
+            Kirigami.Icon {
+                source: "media-playback-start-symbolic"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            }
+            DimLabel {
+                visible: cell.duration !== ""
+                text: cell.duration
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+        }
     }
 
     CornerMask {

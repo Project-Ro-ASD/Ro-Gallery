@@ -21,6 +21,19 @@ QQC2.ApplicationWindow {
     color: Kirigami.Theme.backgroundColor
 
     property bool importAfterFolder: false
+    // Tam ekran (görüntüleyicide): kenar çubuğu gizlenir, içerik pencereyi doldurur.
+    readonly property bool fullScreen: visibility === Window.FullScreen
+    readonly property bool immersive: fullScreen && backend.viewerOpen
+    property int visibilityBeforeFullScreen: Window.Windowed
+
+    function toggleFullScreen() {
+        if (fullScreen) {
+            visibility = visibilityBeforeFullScreen
+        } else {
+            visibilityBeforeFullScreen = visibility === Window.Maximized ? Window.Maximized : Window.Windowed
+            visibility = Window.FullScreen
+        }
+    }
 
     Gallery { id: backend }
 
@@ -72,7 +85,8 @@ QQC2.ApplicationWindow {
         Sidebar {
             id: sidebar
             gallery: backend
-            width: Kirigami.Units.gridUnit * 14
+            visible: !win.immersive
+            width: win.immersive ? 0 : Kirigami.Units.gridUnit * 14
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
@@ -87,9 +101,9 @@ QQC2.ApplicationWindow {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.margins: RoTheme.RoTokens.spaceMd
+            anchors.margins: win.immersive ? 0 : RoTheme.RoTokens.spaceMd
             anchors.leftMargin: 0
-            radius: RoTheme.RoTokens.radiusMd
+            radius: win.immersive ? 0 : RoTheme.RoTokens.radiusMd
             Kirigami.Theme.colorSet: Kirigami.Theme.View
             Kirigami.Theme.inherit: false
             color: Kirigami.Theme.backgroundColor
@@ -195,7 +209,11 @@ QQC2.ApplicationWindow {
                 anchors.fill: parent
                 active: backend.viewerOpen
                 onLoaded: item.forceActiveFocus()
-                sourceComponent: Viewer { gallery: backend }
+                sourceComponent: Viewer {
+                    gallery: backend
+                    fullScreen: win.fullScreen
+                    onFullScreenToggled: win.toggleFullScreen()
+                }
             }
         }
 
@@ -205,6 +223,8 @@ QQC2.ApplicationWindow {
     Connections {
         target: backend
         function onViewerOpenChanged() {
+            if (!backend.viewerOpen && win.fullScreen)
+                win.toggleFullScreen()
             if (!backend.viewerOpen)
                 grid.focusGrid()
         }
