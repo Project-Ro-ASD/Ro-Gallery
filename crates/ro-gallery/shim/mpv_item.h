@@ -45,6 +45,9 @@ class MpvItem : public QQuickFramebufferObject
     // MPRIS (Plasma medya denetimleri) için başlık ve kapak (küçük resim adresi).
     Q_PROPERTY(QString mediaTitle READ mediaTitle WRITE setMediaTitle NOTIFY mediaTitleChanged)
     Q_PROPERTY(QString artUrl READ artUrl WRITE setArtUrl NOTIFY artUrlChanged)
+    // 360° (eşdörtgen) kaynak: görüntü v360 süzgeciyle perspektife çevrilir; look()/zoomView()
+    // ile etrafa bakılır. Kaynaktan önce ayarlanmalı.
+    Q_PROPERTY(bool sphere READ sphere WRITE setSphere NOTIFY sphereChanged)
 
 public:
     explicit MpvItem(QQuickItem* parent = nullptr);
@@ -78,6 +81,13 @@ public:
     void setMediaTitle(const QString& title);
     QString artUrl() const { return artUrl_; }
     void setArtUrl(const QString& url);
+    bool sphere() const { return sphere_; }
+    void setSphere(bool sphere);
+
+    // 360°: bakış yönünü derece olarak değiştirir (sağa/yukarı pozitif).
+    Q_INVOKABLE void look(double dyaw, double dpitch);
+    // 360°: görüş alanını çarpanla daraltır/genişletir (yakınlaştırma).
+    Q_INVOKABLE void zoomView(double factor);
 
     // Saniye; `relative` ise şimdiki konuma eklenir. Hızlı (anahtar kareye) atlar.
     Q_INVOKABLE void seek(double seconds, bool relative = false);
@@ -104,6 +114,7 @@ Q_SIGNALS:
     void errorChanged();
     void mediaTitleChanged();
     void artUrlChanged();
+    void sphereChanged();
     // Atlama tamamlandı (MPRIS Seeked).
     void seeked();
     // Medya tuşları / Plasma: sonraki ya da önceki öğe istendi (QML görüntüleyiciyi gezdirir).
@@ -139,6 +150,12 @@ private:
     QString mediaTitle_;
     QString artUrl_;
     bool renderReady_ = false;
+    bool sphere_ = false;
+    double yaw_ = 0;
+    double pitch_ = 0;
+    double hfov_ = 100;
+    void load();
+    void applyView();
 };
 
 // QML'e `org.roasd.RoGallery.Player 1.0` olarak kaydeder (motor yüklenmeden önce çağrılır).

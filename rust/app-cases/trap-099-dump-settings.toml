@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--dump-settings", "İstanbul"]
-status.code = 2
-fs.sandbox = true

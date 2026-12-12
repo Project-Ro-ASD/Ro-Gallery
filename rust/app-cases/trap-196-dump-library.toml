@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--dump-library", "--search", "klipler", "--search", "DİKEY", "--search", "webm", "日本語"]
-status.code = 0
-fs.sandbox = true

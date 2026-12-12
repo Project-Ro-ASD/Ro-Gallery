@@ -1,0 +1,4 @@
+bin.name = "ro-gallery"
+args = ["--exif-date", "straße"]
+status.code = 0
+fs.sandbox = true

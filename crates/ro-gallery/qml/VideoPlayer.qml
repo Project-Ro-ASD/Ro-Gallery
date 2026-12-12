@@ -7,13 +7,17 @@ import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
 import org.roasd.RoGallery.Player
 
-// Video oynatıcı: mpv görüntüsü ve kendiliğinden gizlenen, Ro temalı denetim çubuğu.
+// Video oynatıcı: mpv görüntüsü ve kendiliğinden gizlenen, Ro temalı denetim çubuğu. 360° fotoğraf
+// ve videolar da burada gösterilir (sürükleyerek bakılır); fotoğrafta (still) zaman denetimleri yoktur.
 // Kontroller hazır QQC2/Kirigami bileşenleridir (Ro-Style çizer); yüzey üst çubuktaki camsı haptır.
 Item {
     id: player
 
     property var gallery
     property bool fullScreen: false
+    // 360° (eşdörtgen) kaynak ve hareketsiz görsel (360° fotoğraf).
+    property bool sphere: false
+    property bool still: false
     signal fullScreenToggled()
 
     readonly property alias mpv: mpv
@@ -91,6 +95,7 @@ Item {
     MpvItem {
         id: mpv
         anchors.fill: parent
+        sphere: player.sphere
         source: player.missingCodec === "" ? player.gallery.viewerUrl : ""
         subtitleFont: Kirigami.Theme.defaultFont.family
         mediaTitle: player.gallery.viewerName
@@ -128,10 +133,45 @@ Item {
     }
     TapHandler {
         onTapped: {
-            mpv.togglePause()
+            if (!player.still)
+                mpv.togglePause()
             player.wake()
         }
         onDoubleTapped: player.fullScreenToggled()
+    }
+
+    // 360°: sürükleyerek etrafa bakılır, tekerlekle yakınlaştırılır.
+    DragHandler {
+        enabled: player.sphere
+        target: null
+        property point last
+        onActiveChanged: if (active) last = centroid.position
+        onCentroidChanged: {
+            if (!active)
+                return
+            const k = 100 / Math.max(1, player.width)
+            mpv.look(-(centroid.position.x - last.x) * k, (centroid.position.y - last.y) * k)
+            last = centroid.position
+            player.wake()
+        }
+        cursorShape: active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+    }
+    WheelHandler {
+        enabled: player.sphere
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => mpv.zoomView(Math.pow(1.0016, event.angleDelta.y))
+    }
+    QQC2.Label {
+        visible: player.sphere && mpv.loaded && player.controlsShown
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.topMargin: RoTheme.RoTokens.spaceLg
+        padding: RoTheme.RoTokens.spaceSm
+        text: player.gallery.tr("player.sphereHint")
+        background: Rectangle {
+            radius: RoTheme.RoTokens.radiusMd
+            color: Qt.alpha(Kirigami.Theme.backgroundColor, RoTheme.RoTokens.opacityGlassStrong)
+        }
     }
 
     // Denetim çubuğu.
@@ -140,7 +180,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: RoTheme.RoTokens.spaceLg
-        width: Math.min(parent.width - 2 * RoTheme.RoTokens.spaceLg, Kirigami.Units.gridUnit * 46)
+        // Hareketsiz görselde (360° fotoğraf) yalnız birkaç düğme var: çubuk içeriği kadar.
+        width: player.still ? barColumn.implicitWidth + 2 * RoTheme.RoTokens.spaceSm
+                            : Math.min(parent.width - 2 * RoTheme.RoTokens.spaceLg, Kirigami.Units.gridUnit * 46)
         implicitHeight: barColumn.implicitHeight + 2 * RoTheme.RoTokens.spaceSm
         height: implicitHeight
         radius: RoTheme.RoTokens.radiusLg
@@ -163,6 +205,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
+                visible: !player.still
                 spacing: RoTheme.RoTokens.spaceSm
                 DimLabel {
                     text: player.clock(seekBar.pressed ? seekBar.value : mpv.position)
@@ -191,6 +234,7 @@ Item {
                 spacing: RoTheme.RoTokens.spaceXs
 
                 QQC2.ToolButton {
+                    visible: !player.still
                     icon.name: mpv.paused || mpv.ended ? "media-playback-start-symbolic"
                                                        : "media-playback-pause-symbolic"
                     display: QQC2.AbstractButton.IconOnly
@@ -201,6 +245,7 @@ Item {
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
                 QQC2.ToolButton {
+                    visible: !player.still
                     icon.name: "media-seek-backward-symbolic"
                     display: QQC2.AbstractButton.IconOnly
                     text: player.gallery.tr("player.back")
@@ -210,6 +255,7 @@ Item {
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
                 QQC2.ToolButton {
+                    visible: !player.still
                     icon.name: "media-seek-forward-symbolic"
                     display: QQC2.AbstractButton.IconOnly
                     text: player.gallery.tr("player.forward")
@@ -220,6 +266,7 @@ Item {
                 }
 
                 QQC2.ToolButton {
+                    visible: !player.still
                     icon.name: mpv.muted || mpv.volume === 0 ? "audio-volume-muted-symbolic"
                              : mpv.volume < 50 ? "audio-volume-low-symbolic" : "audio-volume-high-symbolic"
                     display: QQC2.AbstractButton.IconOnly
@@ -231,6 +278,7 @@ Item {
                 }
                 QQC2.Slider {
                     id: volumeSlider
+                    visible: !player.still
                     implicitWidth: Kirigami.Units.gridUnit * 5
                     from: 0
                     to: 100
@@ -248,6 +296,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 QQC2.ToolButton {
+                    visible: !player.still
                     icon.name: "media-view-subtitles-symbolic"
                     display: QQC2.AbstractButton.IconOnly
                     text: player.gallery.tr("player.subtitles")
@@ -258,7 +307,7 @@ Item {
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
                 QQC2.ToolButton {
-                    visible: player.audioTracks.length > 1
+                    visible: player.audioTracks.length > 1 && !player.still
                     icon.name: "audio-x-generic-symbolic"
                     display: QQC2.AbstractButton.IconOnly
                     text: player.gallery.tr("player.audio")
@@ -268,6 +317,7 @@ Item {
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
                 QQC2.ToolButton {
+                    visible: !player.still
                     text: mpv.speed.toLocaleString(Qt.locale(), "f", mpv.speed % 1 === 0 ? 0 : 2) + "×"
                     onClicked: speedMenu.popup(this, 0, -speedMenu.implicitHeight)
                     QQC2.ToolTip.text: player.gallery.tr("player.speed")

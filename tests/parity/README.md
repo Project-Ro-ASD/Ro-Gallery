@@ -20,6 +20,7 @@ Arayüz bu kayda dahil değildir. Arayüz ekran görüntüsü ve kontrol listesi
 | Dosya | Görev |
 | --- | --- |
 | `make-fixtures.py` | Örnek fotoğrafları üretir. Kişisel fotoğraf kullanılmaz. Çıktısı `fixtures/` repoya eklidir. |
+| `make-live-fixtures.py` | Canlı fotoğraf ve 360° örneklerini (`fixtures/kok-c/`: Apple çifti, eşleşmeyen uzun video, Android hareketli fotoğraf, 360° fotoğraf) PIL ve ffmpeg ile üretir. |
 | `make-video-fixtures.sh` | Örnek videoları (`fixtures/kok-b/klipler/`: VP9, 90° döndürülmüş MPEG-4, bozuk MKV) ffmpeg ile üretir. |
 | `settings/*.ini` | Ayar dosyası örnekleri. Qt'nin INI tuhaflıklarını da kapsar: tırnak, `\x` kaçışı, boş liste, `@Invalid()`. |
 | `run.sh` | Ortamı (`TZ=UTC`, `LC_ALL=C.UTF-8`) ve EXIF'siz dosyaların değişiklik zamanlarını sabitler, sonra ikiliyi çalıştırır. |

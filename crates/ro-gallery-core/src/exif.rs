@@ -186,12 +186,17 @@ pub fn date_from_bytes(head: &[u8]) -> Option<NaiveDateTime> {
     None
 }
 
-/// Dosyanın EXIF tarihi; yoksa ya da geçersizse `None` (değişiklik zamanına düşmez).
-pub fn date_only(path: &Path) -> Option<NaiveDateTime> {
+/// Dosyanın başı (en çok 512 KiB): EXIF ve XMP buradadır.
+pub fn read_head(path: &Path) -> Option<Vec<u8>> {
     let file = File::open(path).ok()?;
     let mut head = Vec::new();
     file.take(READ_LIMIT).read_to_end(&mut head).ok()?;
-    date_from_bytes(&head)
+    Some(head)
+}
+
+/// Dosyanın EXIF tarihi; yoksa ya da geçersizse `None` (değişiklik zamanına düşmez).
+pub fn date_only(path: &Path) -> Option<NaiveDateTime> {
+    date_from_bytes(&read_head(path)?)
 }
 
 #[cfg(test)]

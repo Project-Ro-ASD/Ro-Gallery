@@ -2,6 +2,8 @@
     "filters": {
         "album:héllo wörld": [
         ],
+        "album:tests/parity/fixtures/yok": [
+        ],
         "deleted": [
         ],
         "favorites": [
@@ -11,6 +13,8 @@
         "photos": [
         ],
         "source:héllo wörld": [
+        ],
+        "source:tests/parity/fixtures/yok": [
         ],
         "util:360": [
         ],

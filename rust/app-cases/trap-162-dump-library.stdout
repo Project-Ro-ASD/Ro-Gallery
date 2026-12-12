@@ -1,6 +1,6 @@
 {
     "filters": {
-        "album:é": [
+        "album:日本語": [
         ],
         "deleted": [
         ],
@@ -10,7 +10,7 @@
         ],
         "photos": [
         ],
-        "source:é": [
+        "source:日本語": [
         ],
         "util:360": [
         ],
@@ -34,5 +34,9 @@
     "photos": [
     ],
     "search": {
+        "IMG": [
+        ],
+        "kure": [
+        ]
     }
 }

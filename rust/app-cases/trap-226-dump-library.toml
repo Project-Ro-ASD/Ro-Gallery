@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-library", "", "INI]", "[--search", "METİN]...", "KÖK..."]
+args = ["--dump-library", "--settings", "tests/parity/settings/yok.ini", "straße"]
 status.code = 0
 fs.sandbox = true

@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "", "ÇIKIŞ.ini"]
-status.code = 0
+args = ["--dump-settings", "İstanbul"]
+status.code = 2
 fs.sandbox = true

@@ -14,6 +14,7 @@ fi
 python3 tools/validate-roasd-app.py
 bash -n run.sh install.sh tools/project-ci tools/build-rpm tests/parity/run.sh \
     tests/parity/make-video-fixtures.sh
+python3 -m py_compile tests/parity/make-live-fixtures.py tests/parity/replay.py
 desktop-file-validate ro-gallery.desktop
 appstreamcli validate --no-net data/org.roasd.RoGallery.metainfo.xml
 

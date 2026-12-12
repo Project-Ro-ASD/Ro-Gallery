@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-library", "tests/parity/fixtures/yok", "ılık ırmak"]
+args = ["--dump-library", "--search", "IMG", "--search", "é", "tests/parity/fixtures/kok-c"]
 status.code = 0
 fs.sandbox = true

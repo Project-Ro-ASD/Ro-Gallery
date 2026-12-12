@@ -1,14 +1,14 @@
 {
     "filters": {
-        "album:INI]": [
+        "album:": [
         ],
-        "album:KÖK...": [
+        "album:INI]": [
         ],
         "album:METİN]...": [
         ],
-        "album:[--settings": [
+        "album:[--search": [
         ],
-        "album:é": [
+        "album:[--settings": [
         ],
         "deleted": [
         ],
@@ -18,15 +18,15 @@
         ],
         "photos": [
         ],
-        "source:INI]": [
+        "source:": [
         ],
-        "source:KÖK...": [
+        "source:INI]": [
         ],
         "source:METİN]...": [
         ],
-        "source:[--settings": [
+        "source:[--search": [
         ],
-        "source:é": [
+        "source:[--settings": [
         ],
         "util:360": [
         ],

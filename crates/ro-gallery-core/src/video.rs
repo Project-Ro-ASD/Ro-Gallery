@@ -21,6 +21,8 @@ mod ffi {
         codec: String,
         /// Bu sistemde çözücüsü var mı.
         decodable: bool,
+        /// Eşdörtgen 360° video.
+        spherical: bool,
     }
 
     unsafe extern "C++" {
@@ -45,6 +47,8 @@ pub struct VideoMeta {
     pub codec: String,
     /// Bu sistemde çözücüsü var mı.
     pub decodable: bool,
+    /// Eşdörtgen 360° video.
+    pub spherical: bool,
 }
 
 /// Videoyu FFmpeg ile açar; video akışı olmayan ya da açılamayan dosya `None`.
@@ -57,6 +61,7 @@ pub fn probe(path: &str) -> Option<VideoMeta> {
         created: parse_created(&info.created),
         codec: info.codec,
         decodable: info.decodable,
+        spherical: info.spherical,
     })
 }
 

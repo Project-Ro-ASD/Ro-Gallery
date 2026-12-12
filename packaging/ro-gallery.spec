@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           ro-gallery
-Version:        0.4.0
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Local photo and video library and viewer for Ro-ASD
 # ro-gallery: GPL-3.0-or-later. Bundled Rust crates (see LICENSE.dependencies):
@@ -46,7 +46,9 @@ Ro-Gallery is a native photo and video library and viewer for Ro-ASD,
 written in Rust with a Qt Quick and Kirigami interface. It supports local
 folders, date grouping, search, favorites, zoom and pan. Videos play with
 libmpv: subtitles (embedded and sidecar files), audio tracks, playback
-speed, full screen and Plasma media controls (MPRIS).
+speed, full screen and Plasma media controls (MPRIS). Live photos (iPhone
+Live Photos, Android motion photos) and 360-degree photos and videos open
+in their own views.
 
 %prep
 %autosetup -a1

@@ -1,41 +1,20 @@
 {
     "filters": {
-        "album:a b": [
+        "album:tests/parity/fixtures/yok": [
         ],
-        "album:tests/parity/fixtures/kok-b": [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5
+        "album:👨‍👩‍👧 family": [
         ],
         "deleted": [
         ],
         "favorites": [
         ],
         "library": [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5
         ],
         "photos": [
-            0,
-            3,
-            5
         ],
-        "source:a b": [
+        "source:tests/parity/fixtures/yok": [
         ],
-        "source:tests/parity/fixtures/kok-b": [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5
+        "source:👨‍👩‍👧 family": [
         ],
         "util:360": [
         ],
@@ -46,176 +25,17 @@
         "util:screenshots": [
         ],
         "videos": [
-            1,
-            2,
-            4
         ]
     },
     "groups": {
         "days": [
-            {
-                "label": "July 20, 2024",
-                "photos": [
-                    0,
-                    1
-                ],
-                "subtitle": "1 photo · 1 video"
-            },
-            {
-                "label": "July 6, 2023",
-                "photos": [
-                    2
-                ],
-                "subtitle": "1 video"
-            },
-            {
-                "label": "July 3, 2023",
-                "photos": [
-                    3
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "May 1, 2023",
-                "photos": [
-                    4
-                ],
-                "subtitle": "1 video"
-            },
-            {
-                "label": "February 29, 2020",
-                "photos": [
-                    5
-                ],
-                "subtitle": "1 photo"
-            }
         ],
         "months": [
-            {
-                "label": "July 2024",
-                "photos": [
-                    0,
-                    1
-                ],
-                "subtitle": "1 photo · 1 video"
-            },
-            {
-                "label": "July 2023",
-                "photos": [
-                    2,
-                    3
-                ],
-                "subtitle": "1 photo · 1 video"
-            },
-            {
-                "label": "May 2023",
-                "photos": [
-                    4
-                ],
-                "subtitle": "1 video"
-            },
-            {
-                "label": "February 2020",
-                "photos": [
-                    5
-                ],
-                "subtitle": "1 photo"
-            }
         ],
         "years": [
-            {
-                "label": "2024",
-                "photos": [
-                    0,
-                    1
-                ],
-                "subtitle": "1 photo · 1 video"
-            },
-            {
-                "label": "2023",
-                "photos": [
-                    2,
-                    3,
-                    4
-                ],
-                "subtitle": "1 photo · 2 videos"
-            },
-            {
-                "label": "2020",
-                "photos": [
-                    5
-                ],
-                "subtitle": "1 photo"
-            }
         ]
     },
     "photos": [
-        {
-            "dt": "2024-07-20T12:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-b",
-            "height": 300,
-            "name": "fotoğraf ç.jpg",
-            "path": "tests/parity/fixtures/kok-b/fotoğraf ç.jpg",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 2603,
-            "width": 400
-        },
-        {
-            "dt": "2024-07-20T09:15:00",
-            "duration": 1008,
-            "folder": "[CWD]/tests/parity/fixtures/kok-b/klipler",
-            "height": 90,
-            "kind": "video",
-            "name": "yatay.webm",
-            "path": "tests/parity/fixtures/kok-b/klipler/yatay.webm",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 9313,
-            "width": 160
-        },
-        {
-            "dt": "2023-07-06T00:00:00",
-            "duration": 0,
-            "folder": "[CWD]/tests/parity/fixtures/kok-b/klipler",
-            "height": 0,
-            "kind": "video",
-            "name": "bozuk.mkv",
-            "path": "tests/parity/fixtures/kok-b/klipler/bozuk.mkv",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 22,
-            "width": 0
-        },
-        {
-            "dt": "2023-07-03T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-b/alt",
-            "height": 48,
-            "name": "2019.bmp",
-            "path": "tests/parity/fixtures/kok-b/alt/2019.bmp",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 9270,
-            "width": 64
-        },
-        {
-            "dt": "2023-05-01T08:30:00",
-            "duration": 1000,
-            "folder": "[CWD]/tests/parity/fixtures/kok-b/klipler",
-            "height": 160,
-            "kind": "video",
-            "name": "dikey.mp4",
-            "path": "tests/parity/fixtures/kok-b/klipler/dikey.mp4",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 12144,
-            "width": 90
-        },
-        {
-            "dt": "2020-02-29T12:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-b",
-            "height": 900,
-            "name": "dikey.jpg",
-            "path": "tests/parity/fixtures/kok-b/dikey.jpg",
-            "root": "tests/parity/fixtures/kok-b",
-            "size": 5035,
-            "width": 300
-        }
     ],
     "search": {
     }

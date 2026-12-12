@@ -13,6 +13,8 @@ Item {
     property string thumb: ""
     property real dpr: 1
     property bool isVideo: false
+    property bool isLive: false
+    property bool isSphere: false
     property string duration: ""
     readonly property bool current: gallery.currentIndex === photoIndex
     readonly property bool hovered: hover.hovered
@@ -70,6 +72,36 @@ Item {
             DimLabel {
                 visible: cell.duration !== ""
                 text: cell.duration
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+        }
+    }
+
+    // Canlı fotoğraf ve 360°: sol üstte işaret.
+    Rectangle {
+        visible: (cell.isLive || cell.isSphere) && cell.width > Kirigami.Units.gridUnit * 3
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.margins: RoTheme.RoTokens.spaceSm
+        radius: RoTheme.RoTokens.radiusSm
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, RoTheme.RoTokens.opacityGlassStrong)
+        implicitWidth: marks.implicitWidth + 2 * RoTheme.RoTokens.spaceXs
+        implicitHeight: marks.implicitHeight + RoTheme.RoTokens.spaceXs
+        width: implicitWidth
+        height: implicitHeight
+        RowLayout {
+            id: marks
+            anchors.centerIn: parent
+            spacing: RoTheme.RoTokens.spaceXs
+            Kirigami.Icon {
+                visible: cell.isLive
+                source: "view-media-visualization-symbolic"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            }
+            DimLabel {
+                visible: cell.isSphere
+                text: "360°"
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
             }
         }

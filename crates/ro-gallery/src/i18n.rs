@@ -89,6 +89,13 @@ const TEXTS: &[(&str, &str, &str)] = &[
         "Fedora'nın FFmpeg'i lisans nedeniyle bu biçimi içermiyor. Ek çözücü paketi (ör. RPM Fusion'daki FFmpeg) kurulursa Ro-Gallery onu kendiliğinden kullanır; uygulamada başka bir ayar gerekmez.",
         "Fedora's FFmpeg leaves this format out for licensing reasons. If an extra decoder package (for example FFmpeg from RPM Fusion) is installed, Ro-Gallery uses it automatically; no other setting is needed.",
     ),
+    ("viewer.live", "Canlı", "Live"),
+    ("viewer.liveTip", "Hareketli fotoğrafı oynat (L)", "Play the live photo (L)"),
+    (
+        "player.sphereHint",
+        "Etrafa bakmak için sürükleyin, yakınlaştırmak için tekerleği kullanın",
+        "Drag to look around, use the wheel to zoom",
+    ),
     ("dialog.subtitle", "Altyazı Dosyası Seç", "Choose a Subtitle File"),
     ("dialog.subtitles", "Altyazılar", "Subtitles"),
     // Durum hapı ve ayarlar

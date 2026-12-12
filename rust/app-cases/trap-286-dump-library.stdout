@@ -1,14 +1,6 @@
 {
     "filters": {
-        "album:INI]": [
-        ],
-        "album:KÖK...": [
-        ],
-        "album:[--search": [
-        ],
-        "album:[--settings": [
-        ],
-        "album:é": [
+        "album:a b": [
         ],
         "deleted": [
         ],
@@ -18,15 +10,7 @@
         ],
         "photos": [
         ],
-        "source:INI]": [
-        ],
-        "source:KÖK...": [
-        ],
-        "source:[--search": [
-        ],
-        "source:[--settings": [
-        ],
-        "source:é": [
+        "source:a b": [
         ],
         "util:360": [
         ],

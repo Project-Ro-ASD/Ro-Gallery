@@ -188,6 +188,8 @@ Item {
                     thumb: row.thumbList[index] ?? ""
                     duration: info && info.d !== undefined ? info.d : ""
                     isVideo: info ? info.d !== undefined : false
+                    isLive: info ? info.l === 1 : false
+                    isSphere: info ? info.s === 1 : false
                     x: info ? info.x : 0
                     width: info ? info.w : 0
                     height: row.cellHeight

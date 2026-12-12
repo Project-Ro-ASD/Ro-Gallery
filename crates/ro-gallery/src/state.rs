@@ -40,6 +40,10 @@ pub struct Cover {
 
 pub struct Viewer {
     pub video: bool,
+    /// Canlı fotoğraf: oynatılacak hareketli video var mı.
+    pub live: bool,
+    /// Eşdörtgen 360° fotoğraf ya da video.
+    pub spherical: bool,
     /// Video bu sistemde çözülemiyorsa kodeğin adı ("H.265/HEVC"); değilse boş.
     pub missing_codec: String,
     pub name: String,
@@ -356,8 +360,16 @@ impl State {
             }
             let i = first + k as u32;
             let _ = write!(s, "{{\"i\":{i},\"x\":{x:.2},\"w\":{w:.2}");
-            if let Some(p) = self.photo(i as i32).filter(|p| p.is_video()) {
-                let _ = write!(s, ",\"d\":{}", json_string(&duration_text(p.duration_ms)));
+            if let Some(p) = self.photo(i as i32) {
+                if p.is_video() {
+                    let _ = write!(s, ",\"d\":{}", json_string(&duration_text(p.duration_ms)));
+                }
+                if p.is_live() {
+                    s.push_str(",\"l\":1");
+                }
+                if p.spherical {
+                    s.push_str(",\"s\":1");
+                }
             }
             s.push('}');
         }
@@ -600,12 +612,21 @@ impl State {
                 ),
                 true,
             )
-        } else if matches!(k, "util:live" | "util:360") {
+        } else if k == "util:live" && self.search.trim().is_empty() {
             (
-                pick("Yakında", "Coming soon"),
+                pick("Canlı fotoğraf yok", "No live photos"),
                 pick(
-                    "Bu görünüm sonraki bir sürümde eklenecek.",
-                    "This view will be added in a later version.",
+                    "iPhone Live Photo'ları (aynı adlı fotoğraf ve kısa video) ile Android hareketli fotoğrafları burada görünür.",
+                    "iPhone Live Photos (a photo and a short video with the same name) and Android motion photos appear here.",
+                ),
+                false,
+            )
+        } else if k == "util:360" && self.search.trim().is_empty() {
+            (
+                pick("360° fotoğraf ya da video yok", "No 360° photos or videos"),
+                pick(
+                    "360° kameralarla ya da telefonun panorama küresiyle çekilenler burada görünür.",
+                    "Shots from 360° cameras or a phone's photo sphere appear here.",
                 ),
                 false,
             )
@@ -712,6 +733,8 @@ impl State {
         };
         Some(Viewer {
             video: p.is_video(),
+            live: p.is_live(),
+            spherical: p.spherical,
             missing_codec,
             name: p.name.clone(),
             meta: format!(
@@ -726,6 +749,21 @@ impl State {
             width: w,
             height: h,
         })
+    }
+
+    /// Canlı fotoğrafın videosunun adresi. Apple çiftinde aynı adlı video; Android hareketli
+    /// fotoğrafta JPEG'e gömülü MP4, önbelleğe bir kez çıkarılır. Yoksa boş.
+    pub fn live_url(&self, display: i32, cache: &std::path::Path) -> String {
+        let Some(p) = self.photo(display) else {
+            return String::new();
+        };
+        match &p.live {
+            library::Live::None => String::new(),
+            library::Live::Paired(video) => file_uri(video),
+            library::Live::Embedded(start) => extract_motion_video(&p.path, *start, cache)
+                .map(|f| file_uri(&f.to_string_lossy()))
+                .unwrap_or_default(),
+        }
     }
 
     /// Görüntüleyicinin önceden çözeceği komşu fotoğrafın adresi (video ise boş).
@@ -766,6 +804,58 @@ pub fn import_files(files: &[String], dest: &str, progress: &dyn Fn(usize, usize
         progress(k + 1, files.len());
     }
     report
+}
+
+/// Hareketli fotoğrafın gömülü MP4'ünü `cache` altına çıkarır (adı fotoğraf adresinin MD5'i;
+/// fotoğraf değişmedikçe yeniden yazılmaz). Yazım geçici dosya + `rename` ile atomiktir; 0600.
+pub fn extract_motion_video(
+    photo: &str,
+    start: u64,
+    cache: &std::path::Path,
+) -> Option<std::path::PathBuf> {
+    use std::fs;
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+
+    let meta = fs::metadata(photo).ok()?;
+    let len = meta.len().checked_sub(start).filter(|&n| n > 8)?;
+    let name = format!(
+        "{}.mp4",
+        crate::thumbs::name_for_uri(&file_uri(photo)).trim_end_matches(".png")
+    );
+    let target = cache.join(name);
+    let fresh = fs::metadata(&target)
+        .ok()
+        .zip(meta.modified().ok())
+        .is_some_and(|(t, src)| t.len() == len && t.modified().is_ok_and(|m| m >= src));
+    if fresh {
+        return Some(target);
+    }
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(cache)
+        .ok()?;
+    let mut input = fs::File::open(photo).ok()?;
+    input.seek(SeekFrom::Start(start)).ok()?;
+    let tmp = cache.join(format!(".{}.{}.part", std::process::id(), start));
+    // Çökmüş eski bir çalıştırmadan kalan geçici dosya (aynı süreç kimliği) çıkarmayı engellemesin.
+    let _ = fs::remove_file(&tmp);
+    let written = (|| -> std::io::Result<()> {
+        let mut out = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&tmp)?;
+        std::io::copy(&mut input.take(len), &mut out)?;
+        out.flush()?;
+        fs::rename(&tmp, &target)
+    })();
+    if written.is_err() {
+        let _ = fs::remove_file(&tmp);
+        return None;
+    }
+    Some(target)
 }
 
 /// Video süresi: "0:07", "12:34", "1:02:03". Bilinmiyorsa boş.
@@ -914,6 +1004,8 @@ mod tests {
     fn photo(i: u32, ratio: (i32, i32), day: u32) -> Photo {
         Photo {
             kind: library::Kind::Photo,
+            live: library::Live::None,
+            spherical: false,
             duration_ms: 0,
             path: format!("/r/{i}.jpg"),
             root: "/r".into(),
@@ -1009,11 +1101,12 @@ mod tests {
         assert_eq!(st.empty_state().unwrap().0, "Sonuç yok");
         st.filter_kind = "deleted".into();
         assert_eq!(st.empty_state().unwrap().0, "Çöp kutusu boş");
-        st.filter_kind = "util:live".into();
-        assert_eq!(st.empty_state().unwrap().0, "Yakında");
-        st.lang = Lang::En;
-        assert_eq!(st.empty_state().unwrap().0, "Coming soon");
         st.search.clear();
+        st.filter_kind = "util:live".into();
+        assert_eq!(st.empty_state().unwrap().0, "Canlı fotoğraf yok");
+        st.lang = Lang::En;
+        st.filter_kind = "util:360".into();
+        assert_eq!(st.empty_state().unwrap().0, "No 360° photos or videos");
         st.filter_kind = "videos".into();
         assert_eq!(st.empty_state().unwrap().0, "No videos");
     }
@@ -1056,6 +1149,29 @@ mod tests {
             failed: 2,
         };
         assert_eq!(r.text(Lang::En), "1 photo added · 2 could not be copied");
+    }
+
+    #[test]
+    fn motion_video_is_extracted_once() {
+        let photo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/parity/fixtures/kok-c/PXL_hareketli.MP.jpg");
+        let photo = photo.to_string_lossy().into_owned();
+        let cache = std::env::temp_dir().join(format!("ro-gallery-motion-{}", std::process::id()));
+        let start = 1840;
+        let out = extract_motion_video(&photo, start, &cache).unwrap();
+        let bytes = std::fs::read(&out).unwrap();
+        assert_eq!(&bytes[4..8], b"ftyp");
+        assert_eq!(
+            bytes.len() as u64,
+            std::fs::metadata(&photo).unwrap().len() - start
+        );
+        let mode = std::os::unix::fs::PermissionsExt::mode(
+            &std::fs::metadata(&out).unwrap().permissions(),
+        );
+        assert_eq!(mode & 0o777, 0o600);
+        assert_eq!(extract_motion_video(&photo, start, &cache).unwrap(), out); // önbellekten
+        assert!(extract_motion_video(&photo, u64::MAX, &cache).is_none());
+        let _ = std::fs::remove_dir_all(&cache);
     }
 
     #[test]

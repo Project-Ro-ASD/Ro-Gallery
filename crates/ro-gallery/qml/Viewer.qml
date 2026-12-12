@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
+import org.roasd.RoGallery.Player
 
 // Tek fotoğraf ya da video görüntüleyici (video: VideoPlayer.qml). Önce pencere boyutunda (× DPR) çözülür; yalnızca sığdırmanın ötesine
 // yakınlaşılınca tam çözünürlük yüklenir. Komşu fotoğraflar önceden çözülür, sayfadan çıkınca bırakılır.
@@ -13,6 +14,19 @@ FocusScope {
     property bool fullScreen: false
     signal fullScreenToggled()
     readonly property bool video: gallery.viewerVideo
+    // 360° öğe (fotoğraf ya da video) oynatıcıda perspektif görünümle gösterilir.
+    readonly property bool sphere: gallery.viewerSpherical
+    readonly property bool usePlayer: video || sphere
+    // Canlı fotoğrafın videosu (düğmeye basınca bir kez oynar).
+    property string liveUrl: ""
+    function toggleLive() {
+        if (liveLoader.active) {
+            liveLoader.active = false
+            return
+        }
+        liveUrl = gallery.viewerLiveUrl()
+        liveLoader.active = liveUrl !== ""
+    }
     readonly property real dpr: Screen.devicePixelRatio
     readonly property bool deletedView: gallery.filterKind === "deleted"
 
@@ -62,7 +76,10 @@ FocusScope {
     onFitZoomChanged: if (fitted) fit()
     Connections {
         target: viewer.gallery
-        function onViewerUrlChanged() { viewer.fit() }
+        function onViewerUrlChanged() {
+            liveLoader.active = false
+            viewer.fit()
+        }
         function onViewerWidthChanged() { if (viewer.fitted) viewer.fit() }
     }
     Component.onCompleted: {
@@ -72,7 +89,7 @@ FocusScope {
 
     Keys.onPressed: event => {
         const p = playerLoader.item
-        if (video && p) {
+        if (usePlayer && p) {
             switch (event.key) {
             case Qt.Key_Space: p.mpv.togglePause(); p.wake(); event.accepted = true; return
             case Qt.Key_Left: p.seekBy(event.modifiers & Qt.ShiftModifier ? -30 : -5); event.accepted = true; return
@@ -90,6 +107,7 @@ FocusScope {
                 gallery.closeViewer()
             break
         case Qt.Key_F11: fullScreenToggled(); break
+        case Qt.Key_L: if (gallery.viewerLive && !usePlayer) toggleLive(); break
         case Qt.Key_PageUp: gallery.navigateViewer(-1); break
         case Qt.Key_PageDown: gallery.navigateViewer(1); break
         case Qt.Key_Left: gallery.navigateViewer(-1); break
@@ -124,6 +142,17 @@ FocusScope {
                 Layout.fillWidth: true
             }
             QQC2.ToolButton {
+                visible: viewer.gallery.viewerLive && !viewer.usePlayer
+                icon.name: "view-media-visualization-symbolic"
+                text: viewer.gallery.tr("viewer.live")
+                checkable: true
+                checked: liveLoader.active
+                onClicked: viewer.toggleLive()
+                QQC2.ToolTip.text: viewer.gallery.tr("viewer.liveTip")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
+            QQC2.ToolButton {
                 icon.name: "window-close-symbolic"
                 onClicked: viewer.gallery.closeViewer()
                 QQC2.ToolTip.text: viewer.gallery.tr("viewer.close")
@@ -153,11 +182,13 @@ FocusScope {
                 Loader {
                     id: playerLoader
                     anchors.fill: parent
-                    // Oynatıcı yalnız video açıkken vardır (mpv fotoğraflarda bellek tutmaz).
-                    active: viewer.video
+                    // Oynatıcı yalnız video ya da 360° öğe açıkken vardır (mpv fotoğraflarda bellek tutmaz).
+                    active: viewer.usePlayer
                     visible: active
                     sourceComponent: VideoPlayer {
                         gallery: viewer.gallery
+                        sphere: viewer.sphere
+                        still: !viewer.video
                         fullScreen: viewer.fullScreen
                         onFullScreenToggled: viewer.fullScreenToggled()
                     }
@@ -165,7 +196,7 @@ FocusScope {
 
                 Item {
                     id: stage
-                    visible: !viewer.video
+                    visible: !viewer.usePlayer
                     width: viewer.nw * viewer.zoom / viewer.dpr
                     height: viewer.nh * viewer.zoom / viewer.dpr
                     x: area.width / 2 + viewer.panX - width / 2
@@ -181,7 +212,7 @@ FocusScope {
                     Image {
                         id: low
                         anchors.fill: parent
-                        source: viewer.video ? "" : viewer.gallery.viewerUrl
+                        source: viewer.usePlayer ? "" : viewer.gallery.viewerUrl
                         asynchronous: true
                         autoTransform: true
                         fillMode: Image.Stretch
@@ -190,12 +221,23 @@ FocusScope {
                     Image {
                         id: full
                         anchors.fill: parent
-                        source: viewer.needFull && !viewer.video ? viewer.gallery.viewerUrl : ""
+                        source: viewer.needFull && !viewer.usePlayer ? viewer.gallery.viewerUrl : ""
                         asynchronous: true
                         autoTransform: true
                         fillMode: Image.Stretch
                         sourceSize: Qt.size(0, 0)
                         visible: status === Image.Ready
+                    }
+                    // Canlı fotoğraf: hareketli video fotoğrafın üstünde bir kez oynar, sonra kapanır.
+                    Loader {
+                        id: liveLoader
+                        anchors.fill: parent
+                        active: false
+                        sourceComponent: MpvItem {
+                            source: viewer.liveUrl
+                            onEndedChanged: if (ended) liveLoader.active = false
+                            onErrorChanged: if (error !== "") liveLoader.active = false
+                        }
                     }
                 }
 
@@ -216,14 +258,14 @@ FocusScope {
                 }
 
                 WheelHandler {
-                    enabled: !viewer.video
+                    enabled: !viewer.usePlayer
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: event => viewer.zoomAt(point.position.x, point.position.y,
                                                     Math.pow(1.0016, event.angleDelta.y))
                 }
                 DragHandler {
                     id: drag
-                    enabled: !viewer.video
+                    enabled: !viewer.usePlayer
                     target: null
                     property point last
                     onActiveChanged: if (active) last = centroid.position
@@ -238,7 +280,7 @@ FocusScope {
                     cursorShape: active ? Qt.ClosedHandCursor : Qt.ArrowCursor
                 }
                 TapHandler {
-                    enabled: !viewer.video
+                    enabled: !viewer.usePlayer
                     onDoubleTapped: viewer.fitted ? viewer.actualSize() : viewer.fit()
                 }
             }
@@ -253,7 +295,7 @@ FocusScope {
 
     // Alt araç çubuğu: yüzer, camsı yüzey (video: oynatıcının kendi çubuğu).
     Rectangle {
-        visible: !viewer.video
+        visible: !viewer.usePlayer
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: RoTheme.RoTokens.spaceLg

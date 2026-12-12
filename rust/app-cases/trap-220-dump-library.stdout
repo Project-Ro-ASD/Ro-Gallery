@@ -1,23 +1,11 @@
 {
     "filters": {
-        "album:tests/parity/fixtures/kok-a": [
+        "album:tests/parity/fixtures/kok-c": [
             0,
             1,
             2,
             3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14
-        ],
-        "album:ılık ırmak": [
+            4
         ],
         "deleted": [
         ],
@@ -28,209 +16,92 @@
             1,
             2,
             3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14
+            4
         ],
         "photos": [
             0,
             1,
             2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14
+            3
         ],
-        "source:tests/parity/fixtures/kok-a": [
+        "source:tests/parity/fixtures/kok-c": [
             0,
             1,
             2,
             3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14
-        ],
-        "source:ılık ırmak": [
+            4
         ],
         "util:360": [
+            3
         ],
         "util:live": [
+            0,
+            2
         ],
         "util:panoramas": [
-            5
+            3
         ],
         "util:screenshots": [
-            8,
-            11
         ],
         "videos": [
+            4
         ]
     },
     "groups": {
         "days": [
             {
-                "label": "July 15, 2024",
+                "label": "August 3, 2024",
                 "photos": [
-                    0,
-                    1,
-                    2,
-                    3
+                    0
                 ],
-                "subtitle": "4 photos"
+                "subtitle": "1 photo"
             },
             {
-                "label": "July 2, 2023",
+                "label": "August 2, 2024",
+                "photos": [
+                    1
+                ],
+                "subtitle": "1 photo"
+            },
+            {
+                "label": "August 1, 2024",
+                "photos": [
+                    2
+                ],
+                "subtitle": "1 photo"
+            },
+            {
+                "label": "July 14, 2023",
+                "photos": [
+                    3
+                ],
+                "subtitle": "1 photo"
+            },
+            {
+                "label": "July 11, 2023",
                 "photos": [
                     4
                 ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "July 1, 2023",
-                "photos": [
-                    5
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "June 29, 2023",
-                "photos": [
-                    6
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "June 28, 2023",
-                "photos": [
-                    7
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "June 27, 2023",
-                "photos": [
-                    8
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "June 24, 2023",
-                "photos": [
-                    9
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "June 23, 2023",
-                "photos": [
-                    10
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "June 22, 2023",
-                "photos": [
-                    11
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "March 1, 2023",
-                "photos": [
-                    12
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "December 31, 2022",
-                "photos": [
-                    13
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "May 5, 2021",
-                "photos": [
-                    14
-                ],
-                "subtitle": "1 photo"
+                "subtitle": "1 video"
             }
         ],
         "months": [
             {
-                "label": "July 2024",
+                "label": "August 2024",
                 "photos": [
                     0,
                     1,
-                    2,
-                    3
+                    2
                 ],
-                "subtitle": "4 photos"
+                "subtitle": "3 photos"
             },
             {
                 "label": "July 2023",
                 "photos": [
-                    4,
-                    5
+                    3,
+                    4
                 ],
-                "subtitle": "2 photos"
-            },
-            {
-                "label": "June 2023",
-                "photos": [
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11
-                ],
-                "subtitle": "6 photos"
-            },
-            {
-                "label": "March 2023",
-                "photos": [
-                    12
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "December 2022",
-                "photos": [
-                    13
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "May 2021",
-                "photos": [
-                    14
-                ],
-                "subtitle": "1 photo"
+                "subtitle": "1 photo · 1 video"
             }
         ],
         "years": [
@@ -239,194 +110,84 @@
                 "photos": [
                     0,
                     1,
-                    2,
-                    3
+                    2
                 ],
-                "subtitle": "4 photos"
+                "subtitle": "3 photos"
             },
             {
                 "label": "2023",
                 "photos": [
-                    4,
-                    5,
-                    6,
-                    7,
-                    8,
-                    9,
-                    10,
-                    11,
-                    12
+                    3,
+                    4
                 ],
-                "subtitle": "9 photos"
-            },
-            {
-                "label": "2022",
-                "photos": [
-                    13
-                ],
-                "subtitle": "1 photo"
-            },
-            {
-                "label": "2021",
-                "photos": [
-                    14
-                ],
-                "subtitle": "1 photo"
+                "subtitle": "1 photo · 1 video"
             }
         ]
     },
     "photos": [
         {
-            "dt": "2024-07-15T20:30:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a/2024-yaz",
-            "height": 300,
-            "name": "aksam.jpg",
-            "path": "tests/parity/fixtures/kok-a/2024-yaz/aksam.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 2635,
+            "dt": "2024-08-03T12:30:00",
+            "folder": "[CWD]/tests/parity/fixtures/kok-c",
+            "height": 120,
+            "live": "embedded",
+            "liveStart": 1840,
+            "name": "PXL_hareketli.MP.jpg",
+            "path": "tests/parity/fixtures/kok-c/PXL_hareketli.MP.jpg",
+            "root": "tests/parity/fixtures/kok-c",
+            "size": 13322,
+            "width": 160
+        },
+        {
+            "dt": "2024-08-02T09:00:00",
+            "folder": "[CWD]/tests/parity/fixtures/kok-c",
+            "height": 120,
+            "name": "IMG_0002.jpg",
+            "path": "tests/parity/fixtures/kok-c/IMG_0002.jpg",
+            "root": "tests/parity/fixtures/kok-c",
+            "size": 1023,
+            "width": 160
+        },
+        {
+            "dt": "2024-08-01T18:00:00",
+            "folder": "[CWD]/tests/parity/fixtures/kok-c",
+            "height": 120,
+            "live": "paired",
+            "liveVideo": "IMG_0001.MOV",
+            "name": "IMG_0001.jpg",
+            "path": "tests/parity/fixtures/kok-c/IMG_0001.jpg",
+            "root": "tests/parity/fixtures/kok-c",
+            "size": 1023,
+            "width": 160
+        },
+        {
+            "dt": "2023-07-14T00:00:00",
+            "folder": "[CWD]/tests/parity/fixtures/kok-c",
+            "height": 200,
+            "name": "kure.jpg",
+            "path": "tests/parity/fixtures/kok-c/kure.jpg",
+            "root": "tests/parity/fixtures/kok-c",
+            "size": 9854,
+            "spherical": true,
             "width": 400
         },
         {
-            "dt": "2024-07-15T10:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a/2024-yaz",
-            "height": 240,
-            "name": "ayni-an-a.jpg",
-            "path": "tests/parity/fixtures/kok-a/2024-yaz/ayni-an-a.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 1900,
-            "width": 320
-        },
-        {
-            "dt": "2024-07-15T10:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a/2024-yaz",
-            "height": 240,
-            "name": "ayni-an-b.jpg",
-            "path": "tests/parity/fixtures/kok-a/2024-yaz/ayni-an-b.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 1901,
-            "width": 320
-        },
-        {
-            "dt": "2024-07-15T10:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a/2024-yaz",
-            "height": 300,
-            "name": "plaj.jpg",
-            "path": "tests/parity/fixtures/kok-a/2024-yaz/plaj.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 2603,
-            "width": 400
-        },
-        {
-            "dt": "2023-07-02T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 1,
-            "name": "tek-piksel.gif",
-            "path": "tests/parity/fixtures/kok-a/tek-piksel.gif",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 37,
-            "width": 1
-        },
-        {
-            "dt": "2023-07-01T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 400,
-            "name": "panorama.png",
-            "path": "tests/parity/fixtures/kok-a/panorama.png",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 2141,
-            "width": 1000
-        },
-        {
-            "dt": "2023-06-29T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 200,
-            "name": "gecersiz-tarih.jpg",
-            "path": "tests/parity/fixtures/kok-a/gecersiz-tarih.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 1691,
-            "width": 300
-        },
-        {
-            "dt": "2023-06-28T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 200,
-            "name": "exifsiz.jpg",
-            "path": "tests/parity/fixtures/kok-a/exifsiz.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 1617,
-            "width": 300
-        },
-        {
-            "dt": "2023-06-27T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 200,
-            "name": "ekran görüntüsü 1.png",
-            "path": "tests/parity/fixtures/kok-a/ekran görüntüsü 1.png",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 665,
-            "width": 320
-        },
-        {
-            "dt": "2023-06-24T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a/derin/ic/ic2",
-            "height": 100,
-            "name": "kare.webp",
-            "path": "tests/parity/fixtures/kok-a/derin/ic/ic2/kare.webp",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 102,
-            "width": 100
-        },
-        {
-            "dt": "2023-06-23T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 0,
-            "name": "bozuk.jpg",
-            "path": "tests/parity/fixtures/kok-a/bozuk.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 56,
-            "width": 0
-        },
-        {
-            "dt": "2023-06-22T00:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 200,
-            "name": "Screenshot_20240101.png",
-            "path": "tests/parity/fixtures/kok-a/Screenshot_20240101.png",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 663,
-            "width": 320
-        },
-        {
-            "dt": "2023-03-01T08:00:00",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 300,
-            "name": "dijital.jpg",
-            "path": "tests/parity/fixtures/kok-a/dijital.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 2147,
-            "width": 300
-        },
-        {
-            "dt": "2022-12-31T23:59:59",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 300,
-            "name": "dondurulmus.jpg",
-            "path": "tests/parity/fixtures/kok-a/dondurulmus.jpg",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 1703,
-            "width": 200
-        },
-        {
-            "dt": "2021-05-05T05:05:05",
-            "folder": "[CWD]/tests/parity/fixtures/kok-a",
-            "height": 150,
-            "name": "BUYUK.JPG",
-            "path": "tests/parity/fixtures/kok-a/BUYUK.JPG",
-            "root": "tests/parity/fixtures/kok-a",
-            "size": 1205,
-            "width": 200
+            "dt": "2023-07-11T00:00:00",
+            "duration": 8000,
+            "folder": "[CWD]/tests/parity/fixtures/kok-c",
+            "height": 120,
+            "kind": "video",
+            "name": "IMG_0002.MOV",
+            "path": "tests/parity/fixtures/kok-c/IMG_0002.MOV",
+            "root": "tests/parity/fixtures/kok-c",
+            "size": 97205,
+            "width": 160
         }
     ],
     "search": {
+        "é": [
+        ],
+        "kure": [
+            3
+        ]
     }
 }

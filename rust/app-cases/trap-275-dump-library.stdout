@@ -1,5 +1,7 @@
 {
     "filters": {
+        "album:a b": [
+        ],
         "album:tests/parity/fixtures/kok-b": [
             0,
             1,
@@ -24,6 +26,8 @@
             0,
             3,
             5
+        ],
+        "source:a b": [
         ],
         "source:tests/parity/fixtures/kok-b": [
             0,
@@ -214,14 +218,5 @@
         }
     ],
     "search": {
-        "DİKEY": [
-            4,
-            5
-        ],
-        "webm": [
-            1
-        ],
-        "İstanbul": [
-        ]
     }
 }
