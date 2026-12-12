@@ -14,3 +14,4 @@
 {"name": "exif-arguman-yok", "args": ["--exif-date"]}
 {"name": "gorsel-uzantilari", "args": ["--is-image", "a.jpg", "b.JPEG", "c.Png", "d.heic", "e.HEIF", "f.avif", "g.jxl", "h.raw", "i.dng", "j.svg", "k.ico", "l.tif", "m.tiff", "n.bmp", "o.gif", "p.webp", "q.mp4", "r.txt", "noktasiz", ".jpg", "s.jpg.txt", "t.", "ğ.JPG"]}
 {"name": "kitaplik-videolar", "args": ["--dump-library", "--search", "klipler", "--search", "DİKEY", "--search", "webm", "tests/parity/fixtures/kok-b"]}
+{"name": "kitaplik-canli-360", "args": ["--dump-library", "--search", "IMG", "--search", "kure", "tests/parity/fixtures/kok-c"]}

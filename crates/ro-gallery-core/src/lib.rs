@@ -15,3 +15,4 @@ pub mod library;
 pub mod qstr;
 pub mod qt;
 pub mod video;
+pub mod xmp;

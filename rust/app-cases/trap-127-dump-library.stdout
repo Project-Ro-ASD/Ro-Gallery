@@ -1,8 +1,14 @@
 {
     "filters": {
-        "album:": [
+        "album:INI]": [
         ],
-        "album:tests/parity/fixtures/yok": [
+        "album:KÖK...": [
+        ],
+        "album:METİN]...": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:👍🏽 thumbs": [
         ],
         "deleted": [
         ],
@@ -12,9 +18,15 @@
         ],
         "photos": [
         ],
-        "source:": [
+        "source:INI]": [
         ],
-        "source:tests/parity/fixtures/yok": [
+        "source:KÖK...": [
+        ],
+        "source:METİN]...": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:👍🏽 thumbs": [
         ],
         "util:360": [
         ],

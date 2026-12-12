@@ -1,6 +1,6 @@
 {
     "filters": {
-        "album:straße": [
+        "album:👍🏽 thumbs": [
         ],
         "deleted": [
         ],
@@ -10,7 +10,7 @@
         ],
         "photos": [
         ],
-        "source:straße": [
+        "source:👍🏽 thumbs": [
         ],
         "util:360": [
         ],
@@ -34,5 +34,9 @@
     "photos": [
     ],
     "search": {
+        "IMG": [
+        ],
+        "kure": [
+        ]
     }
 }

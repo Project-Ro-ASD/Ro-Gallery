@@ -4,14 +4,16 @@
 //! zamanı aynı kalan dosyaların EXIF ve görsel boyutunu yeniden okumaz. Böylece on binlerce
 //! fotoğraflık kitaplıkta açılış, dosyaları tek tek açmayı beklemez.
 //!
-//! Biçim: `ro-gallery-index 2\n` başlığı, ardından her kayıt için 9 alan, her alan `\0` ile biter:
+//! Biçim: `ro-gallery-index 3\n` başlığı, ardından her kayıt için 11 alan, her alan `\0` ile biter:
 //! kök, yol, boyut, değişiklik zamanı (ns), tarih (yerel saat, ms), genişlik, yükseklik,
-//! tür (0 fotoğraf, 1 video), süre (ms). Eski sürümün (1) dosyası yok sayılır ve yeniden yazılır.
+//! tür (0 fotoğraf, 1 video), süre (ms), gömülü hareketli video başlangıcı (yoksa -1), 360° (0/1).
+//! İndeks taramanın ham sonucudur (Live Photo çiftleri birleştirilmeden önce). Eski sürümlerin
+//! dosyası yok sayılır ve yeniden yazılır.
 //! Yollar `\0` içeremez, sayılar da içermez; bu yüzden kaçış gerekmez. Bozuk ya da başka sürüme
 //! ait dosya yok sayılır (indeks yalnızca bir önbellektir). Yazım geçici dosya + `rename` ile
 //! atomiktir; dosya 0600, dizin 0700 izinlidir.
 
-use crate::library::{Kind, Photo};
+use crate::library::{Kind, Live, Photo};
 use chrono::DateTime;
 use std::collections::HashMap;
 use std::fs;
@@ -19,8 +21,8 @@ use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-const HEADER: &[u8] = b"ro-gallery-index 2\n";
-const FIELDS: usize = 9;
+const HEADER: &[u8] = b"ro-gallery-index 3\n";
+const FIELDS: usize = 11;
 /// Bundan büyük dosya bozuk sayılır (milyonlarca fotoğraf bile bunun çok altında kalır).
 const MAX_BYTES: u64 = 256 * 1024 * 1024;
 /// Aynı süreçteki kayıtlar sırayla yazılır (iki tarama üst üste bitebilir).
@@ -38,6 +40,9 @@ pub struct Entry {
     pub height: i32,
     pub kind: Kind,
     pub duration_ms: i64,
+    /// Android hareketli fotoğrafta gömülü videonun başlangıcı.
+    pub motion_start: Option<u64>,
+    pub spherical: bool,
 }
 
 /// Yola göre indeks.
@@ -78,6 +83,11 @@ impl Index {
                         height: p.height,
                         kind: p.kind,
                         duration_ms: p.duration_ms,
+                        motion_start: match p.live {
+                            Live::Embedded(start) => Some(start),
+                            _ => None,
+                        },
+                        spherical: p.spherical,
                     },
                 )
             })
@@ -122,7 +132,9 @@ impl Index {
         let text = |f: &[u8]| std::str::from_utf8(f).ok().map(str::to_owned);
         let num = |f: &[u8]| std::str::from_utf8(f).ok()?.parse::<i64>().ok();
         let mut entries = HashMap::with_capacity(records.len());
-        for [root, path, size, modified, dt, width, height, kind, duration] in records {
+        for [root, path, size, modified, dt, width, height, kind, duration, motion, spherical] in
+            records
+        {
             let path = text(path)?;
             let entry = Entry {
                 root: text(root)?,
@@ -137,6 +149,15 @@ impl Index {
                     _ => return None,
                 },
                 duration_ms: num(duration)?.max(0),
+                motion_start: match num(motion)? {
+                    -1 => None,
+                    n => Some(u64::try_from(n).ok()?),
+                },
+                spherical: match num(spherical)? {
+                    0 => false,
+                    1 => true,
+                    _ => return None,
+                },
             };
             DateTime::from_timestamp_millis(entry.dt_ms)?;
             entries.insert(path, entry);
@@ -160,6 +181,9 @@ impl Index {
                 e.height.to_string(),
                 u8::from(e.kind == Kind::Video).to_string(),
                 e.duration_ms.to_string(),
+                e.motion_start
+                    .map_or_else(|| "-1".to_owned(), |s| s.to_string()),
+                u8::from(e.spherical).to_string(),
             ] {
                 out.extend_from_slice(field.as_bytes());
                 out.push(0);
@@ -209,6 +233,8 @@ mod tests {
     fn photo(path: &str, root: &str, w: i32) -> Photo {
         Photo {
             kind: Kind::Photo,
+            live: Live::None,
+            spherical: false,
             duration_ms: 0,
             path: path.into(),
             root: root.into(),
@@ -238,6 +264,8 @@ mod tests {
         let mut photos = photos;
         photos[2].kind = Kind::Video;
         photos[2].duration_ms = 83_500;
+        photos[2].spherical = true;
+        photos[0].live = Live::Embedded(777);
         Index::from_photos(&photos).save(&file).unwrap();
         let mode = fs::metadata(&file).unwrap().permissions();
         assert_eq!(
@@ -259,6 +287,8 @@ mod tests {
         assert!(back.iter().any(|p| p.is_unreadable()));
         let video = idx.photos(&["/s".to_owned()]);
         assert_eq!((video[0].kind, video[0].duration_ms), (Kind::Video, 83_500));
+        assert!(video[0].spherical);
+        assert!(back.iter().any(|p| p.live == Live::Embedded(777)));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -267,16 +297,16 @@ mod tests {
         for bytes in [
             &b""[..],
             b"baska\n",
-            b"ro-gallery-index 2\nkok\0yol\0",
-            b"ro-gallery-index 2\nk\x00y\x00x\x001\x001\x001\x001\x00",
-            b"ro-gallery-index 2\nk\x00y\x00-1\x001\x001\x001\x001\x00",
+            b"ro-gallery-index 3\nkok\0yol\0",
+            b"ro-gallery-index 3\nk\x00y\x00x\x001\x001\x001\x001\x00",
+            b"ro-gallery-index 3\nk\x00y\x00-1\x001\x001\x001\x001\x00",
             // Son alan kesik: sondaki \0 yok.
-            b"ro-gallery-index 2\nk\x00y\x001\x001\x001\x00400\x0040",
+            b"ro-gallery-index 3\nk\x00y\x001\x001\x001\x00400\x0040",
         ] {
             let parsed = Index::parse(bytes);
             assert!(parsed.is_none() || parsed.unwrap().is_empty());
         }
-        assert!(Index::parse(b"ro-gallery-index 2\n").unwrap().is_empty());
+        assert!(Index::parse(b"ro-gallery-index 3\n").unwrap().is_empty());
         // Eski sürümün dosyası yok sayılır.
         assert!(Index::parse(b"ro-gallery-index 1\n").is_none());
     }

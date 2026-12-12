@@ -26,6 +26,8 @@ fn main() {
     .cpp_file("shim/mpv_item.cpp")
     .cpp_file("shim/mpris.h")
     .cpp_file("shim/mpris.cpp")
+    .cpp_file("shim/single_instance.h")
+    .cpp_file("shim/single_instance.cpp")
     .build();
 
     // Elle yazılmış C++ kabukları (shim/app.cpp: QApplication, QQuickWindow; shim/mpv_item.cpp:

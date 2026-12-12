@@ -8,7 +8,8 @@ klasör adına göre arar ve favorilere ekler. Görüntüleyicide yakınlaştır
 ve klavye ile gezinme bulunur. Fotoğraflar bilgisayarda kalır; **İçe Aktar** eylemi
 dosyaları ilk kaynak klasöre kopyalar. Arayüz sistem diline göre Türkçe ya da
 İngilizcedir. Videolar libmpv ile oynatılır (altyazı, ses parçası, hız, tam ekran,
-Plasma medya denetimleri). Canlı fotoğraf ve 360° görünümleri henüz yoktur.
+Plasma medya denetimleri). Canlı fotoğraflar (iPhone Live Photo, Android hareketli
+fotoğraf) ve 360° fotoğraf/videolar tanınır ve kendi görünümlerinde açılır.
 
 ## Fedora 44 üzerinde geliştirme
 
@@ -47,6 +48,13 @@ sistemine dosya yüklenmez.
   ekranı değiştirir; `PageUp` / `PageDown` öğeler arasında gezinir. Videonun yanındaki
   altyazı dosyaları (ya da `sub`, `subs`, `Altyazı` klasörlerindekiler) kendiliğinden
   yüklenir; altyazı menüsünden başka bir dosya eklenebilir.
+- **Canlı Fotoğraflar**: iPhone Live Photo'ları (aynı klasörde aynı adlı HEIC/JPEG ve en çok
+  6 sn'lik MOV/MP4; video ızgarada ayrıca görünmez) ve Android hareketli fotoğrafları
+  (JPEG'e gömülü MP4) tanınır. Görüntüleyicide **Canlı** düğmesi ya da `L` videoyu bir kez
+  oynatır; gömülü video ilk oynatmada `~/.cache/ro-gallery/motion/` altına çıkarılır.
+- **360°**: XMP `GPano:ProjectionType=equirectangular` fotoğraflar ve küresel üst verili
+  videolar perspektif görünümle açılır; sürükleyerek bakılır, tekerlekle yakınlaştırılır.
+- Ro-Gallery tek örnek çalışır: ikinci kez başlatılınca açık pencere öne gelir.
 - **Ayarlar** (sol alt): bozuk ya da desteklenmeyen dosyalar varsayılan olarak gizlenir;
   "Tanımlanamayan görselleri göster" açılırsa uyarı simgeli boş bir kutu olarak görünür.
 - Fotoğrafa çift tıklayarak görüntüleyiciyi açın. Tekerlek yakınlaştırır;
@@ -74,8 +82,10 @@ mts, m2ts, ts, mpg, mpeg, mpe, vob, ogv, ogm, mxf, dv, divx, rm, rmvb. Üst veri
 küçük resim ve oynatma aynı FFmpeg kitaplıklarını kullanır; açılabilen her video
 oynatılabilir. Fedora'nın FFmpeg'i (`ffmpeg-free`) VP8/VP9, AV1, Theora, MPEG-2 ve
 MPEG-4 Part 2'yi açar; H.264 Cisco OpenH264 ile açılır; H.265/HEVC açılmaz. RPM
-Fusion'ın FFmpeg'i kuruluysa uygulama değişiklik gerekmeden onu kullanır. Açılamayan
-video ızgarada uyarı simgesiyle (ayara göre) ve oynatıcıda açıklamayla gösterilir.
+Fusion'ın FFmpeg'i kuruluysa uygulama değişiklik gerekmeden onu kullanır. Çözücüsü
+olmayan video oynatıcıya verilmez (yalnız ses çalardı); görüntüleyici kodeğin adını
+ve ek çözücü paketiyle açılabileceğini söyler. HEVC'nin Ro'da varsayılan olarak
+açılması dağıtım kararıdır (RPM Fusion FFmpeg'i ve VA-API sürücüleri).
 
 Oynatıcı az kaynak için hızlı ölçekleme (`profile=fast`), donanım çözücü
 (`hwdec=auto-safe`, VA-API) ve 64 MB ön bellek kullanır. Sorun ararken
@@ -85,7 +95,7 @@ Oynatıcı az kaynak için hızlı ölçekleme (`profile=fast`), donanım çöz�
 
 ```bash
 bash tools/project-ci
-bash tools/build-rpm 0.4.0 x86_64 "$PWD/release-rpms"
+bash tools/build-rpm 0.5.0 x86_64 "$PWD/release-rpms"
 ```
 
 RPM derlemesi Fedora 44 üzerinde, hedef mimaride çalıştırılır; `x86_64` ve

@@ -7,9 +7,11 @@ use crate::index::{Entry, Index};
 use crate::qstr::{clean_path, cmp_utf16, file_name, search_fold, suffix, to_lower};
 use crate::qt;
 use crate::video;
+use crate::xmp;
 use chrono::{Datelike, Local, NaiveDateTime, TimeZone, Timelike};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::UNIX_EPOCH;
@@ -22,10 +24,28 @@ pub enum Kind {
     Video,
 }
 
+/// Hareketli (canlı) fotoğrafın videosu.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Live {
+    #[default]
+    None,
+    /// Aynı klasörde aynı adlı kısa video (Apple Live Photo: `IMG_1234.HEIC` + `IMG_1234.MOV`).
+    /// Video ızgarada ayrıca gösterilmez.
+    Paired(String),
+    /// JPEG'in sonuna gömülü MP4 (Android Motion Photo); değer videonun dosyadaki başlangıcıdır.
+    Embedded(u64),
+}
+
+/// Apple Live Photo videosunun en uzun süresi (ms); daha uzun aynı adlı video ayrı bir videodur.
+pub const LIVE_MAX_MS: i64 = 6_000;
+
 /// Bir fotoğrafın ya da videonun temel bilgileri.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Photo {
     pub kind: Kind,
+    pub live: Live,
+    /// Eşdörtgen 360° fotoğraf ya da video.
+    pub spherical: bool,
     /// Videonun süresi (ms); fotoğrafta 0.
     pub duration_ms: i64,
     /// Kök olarak verilen metin + göreli yol.
@@ -49,6 +69,10 @@ pub struct Photo {
 impl Photo {
     pub fn is_video(&self) -> bool {
         self.kind == Kind::Video
+    }
+
+    pub fn is_live(&self) -> bool {
+        self.live != Live::None
     }
 
     /// Boyutu okunamayan (bozuk ya da desteklenmeyen) dosya.
@@ -195,9 +219,10 @@ fn modified_local(meta: &fs::Metadata) -> NaiveDateTime {
         .naive_local()
 }
 
-/// Seçilen klasörleri (ve alt klasörlerini) tarar. Sonuç tarihe göre azalan, eşitlikte yola göre artandır.
+/// Seçilen klasörleri (ve alt klasörlerini) tarar ve Live Photo çiftlerini birleştirir. Sonuç
+/// tarihe göre azalan, eşitlikte yola göre artandır.
 pub fn scan_folders(folders: &[String]) -> Vec<Photo> {
-    scan_folders_with(folders, None, &|_, _| {}, &|| false)
+    pair_live_photos(scan_folders_with(folders, None, &|_, _| {}, &|| false))
 }
 
 /// Tarama sırası: tarihe göre azalan, eşitlikte yola göre (UTF-16) artan.
@@ -213,6 +238,8 @@ pub fn sort_photos(photos: &mut [Photo]) {
 fn base_photo(path: String, root: &str, size: u64, modified_ns: i64, dt: NaiveDateTime) -> Photo {
     Photo {
         kind: Kind::Photo,
+        live: Live::None,
+        spherical: false,
         duration_ms: 0,
         folder: absolute_dir(&path),
         name: file_name(&path).to_owned(),
@@ -232,6 +259,11 @@ pub(crate) fn photo_from_entry(path: String, e: &Entry) -> Option<Photo> {
     let mut p = base_photo(path, &e.root, e.size, e.modified_ns, dt);
     p.kind = e.kind;
     p.duration_ms = e.duration_ms;
+    p.spherical = e.spherical;
+    p.live = match e.motion_start {
+        Some(start) => Live::Embedded(start),
+        None => Live::None,
+    };
     p.width = e.width.max(0);
     p.height = e.height.max(0);
     Some(p)
@@ -282,18 +314,106 @@ fn read_photo(path: String, root: &str, cache: Option<&Index>) -> Option<Photo> 
             p.width = v.width.max(0);
             p.height = v.height.max(0);
             p.duration_ms = v.duration_ms;
+            p.spherical = v.spherical;
         }
         return Some(p);
     }
-    let dt = exif::date_only(Path::new(&path)).unwrap_or_else(|| modified_local(&meta));
+    let head = exif::read_head(Path::new(&path)).unwrap_or_default();
+    let dt = exif::date_from_bytes(&head).unwrap_or_else(|| modified_local(&meta));
+    let flags = xmp::scan(&head);
     let (w, h) = qt::read_oriented_size(&path);
+    let motion = flags
+        .motion
+        .then(|| motion_video_start(&path, size, flags.motion_tail))
+        .flatten();
     let mut p = base_photo(path, root, size, mtime, dt);
     p.width = w.max(0);
     p.height = h.max(0);
+    p.spherical = flags.spherical;
+    if let Some(start) = motion {
+        p.live = Live::Embedded(start);
+    }
     Some(p)
 }
 
-/// [`scan_folders`] ile aynı sonucu verir; dosyalar birkaç iş parçacığında okunur.
+/// Hareketli fotoğrafta gömülü MP4'ün başlangıcı. XMP'deki uzunluk doğrulanır (orada bir `ftyp`
+/// kutusu olmalı); yoksa ya da tutmazsa dosyanın son 16 MiB'ında ilk `ftyp` kutusu aranır.
+fn motion_video_start(path: &str, size: u64, tail: Option<u64>) -> Option<u64> {
+    let mut f = fs::File::open(path).ok()?;
+    let is_ftyp_at = |f: &mut fs::File, at: u64| -> bool {
+        let mut b = [0u8; 8];
+        f.seek(SeekFrom::Start(at)).is_ok() && f.read_exact(&mut b).is_ok() && &b[4..8] == b"ftyp"
+    };
+    if let Some(start) = tail.and_then(|t| size.checked_sub(t)) {
+        if start > 0 && is_ftyp_at(&mut f, start) {
+            return Some(start);
+        }
+    }
+    const WINDOW: u64 = 16 * 1024 * 1024;
+    let from = size.saturating_sub(WINDOW);
+    let mut buf = Vec::new();
+    f.seek(SeekFrom::Start(from)).ok()?;
+    f.take(WINDOW).read_to_end(&mut buf).ok()?;
+    // JPEG'in kendisi içinde (küçük resimde) geçen bir "ftyp" sayılmasın: kutu boyutu makul olmalı.
+    buf.windows(8).enumerate().find_map(|(i, w)| {
+        let start = from + i as u64;
+        let box_size = u32::from_be_bytes([w[0], w[1], w[2], w[3]]);
+        (&w[4..8] == b"ftyp" && start > 0 && (8..=64).contains(&box_size)).then_some(start)
+    })
+}
+
+/// Apple Live Photo çiftleri: aynı klasörde aynı adlı (büyük/küçük harf duyarsız) HEIC/HEIF/JPEG
+/// fotoğraf ile en çok [`LIVE_MAX_MS`] süren MOV/MP4 videosu. Fotoğraf canlı olur, video listeden
+/// çıkar (ızgarada ayrıca görünmez). Sıra korunur.
+pub fn pair_live_photos(photos: Vec<Photo>) -> Vec<Photo> {
+    let stem_key = |p: &Photo| -> Option<(String, String)> {
+        let dot = p.name.rfind('.')?;
+        Some((p.folder.clone(), to_lower(&p.name[..dot])))
+    };
+    let mut videos: HashMap<(String, String), usize> = HashMap::new();
+    for (i, p) in photos.iter().enumerate() {
+        let ext = to_lower(suffix(&p.name));
+        if p.is_video()
+            && matches!(ext.as_str(), "mov" | "mp4")
+            && p.duration_ms > 0
+            && p.duration_ms <= LIVE_MAX_MS
+        {
+            if let Some(k) = stem_key(p) {
+                videos.insert(k, i);
+            }
+        }
+    }
+    if videos.is_empty() {
+        return photos;
+    }
+    let mut hidden = vec![false; photos.len()];
+    let mut pairs: Vec<(usize, String)> = Vec::new();
+    for (i, p) in photos.iter().enumerate() {
+        let ext = to_lower(suffix(&p.name));
+        if p.is_video() || p.is_live() || !matches!(ext.as_str(), "heic" | "heif" | "jpg" | "jpeg")
+        {
+            continue;
+        }
+        if let Some(&v) = stem_key(p).as_ref().and_then(|k| videos.get(k)) {
+            if !hidden[v] {
+                hidden[v] = true;
+                pairs.push((i, photos[v].path.clone()));
+            }
+        }
+    }
+    let mut photos = photos;
+    for (i, video) in pairs {
+        photos[i].live = Live::Paired(video);
+    }
+    photos
+        .into_iter()
+        .zip(hidden)
+        .filter_map(|(p, h)| (!h).then_some(p))
+        .collect()
+}
+
+/// [`scan_folders`] gibi, ama Live Photo çiftleri birleştirilmemiş ham liste (indeks bunu saklar;
+/// birleştirme [`pair_live_photos`] ile yapılır). Dosyalar birkaç iş parçacığında okunur.
 ///
 /// * `cache`: önceki taramanın indeksi; değişmemiş dosyalar ondan alınır.
 /// * `progress`: `(okunan, toplam)` dosya sayısı (herhangi bir iş parçacığından, sık çağrılır).
@@ -416,8 +536,8 @@ pub fn apply_filter<'a>(
             "favorites" => favorites.contains(&p.path),
             "photos" => !p.is_video(),
             "videos" => p.is_video(),
-            // Canlı fotoğraf ve 360° henüz yok.
-            "util:live" | "util:360" => false,
+            "util:live" => p.is_live(),
+            "util:360" => p.spherical,
             "source" | "album" => p.root == value,
             "util:panoramas" => !p.is_video() && p.aspect() >= 2.0,
             "util:screenshots" => {
@@ -471,6 +591,8 @@ mod tests {
     fn photo(path: &str, root: &str, name: &str, ymd: (i32, u32, u32), size: (i32, i32)) -> Photo {
         Photo {
             kind: Kind::Photo,
+            live: Live::None,
+            spherical: false,
             duration_ms: 0,
             path: path.into(),
             root: root.into(),
@@ -568,6 +690,17 @@ mod tests {
             paths(apply_filter(&with_video, "library", "", &fav, &del)),
             ["a", "c"]
         );
+        let mut special = ps.clone();
+        special[0].live = Live::Embedded(10);
+        special[2].spherical = true;
+        assert_eq!(
+            paths(apply_filter(&special, "util:live", "", &fav, &del)),
+            ["a"]
+        );
+        assert_eq!(
+            paths(apply_filter(&special, "util:360", "", &fav, &del)),
+            ["c"]
+        );
         let all: Vec<&Photo> = ps.iter().collect();
         assert_eq!(apply_search(&all, "").len(), 3);
         assert_eq!(apply_search(&all, "  ").len(), 3);
@@ -575,6 +708,39 @@ mod tests {
         assert_eq!(apply_search(&all, " dizin ").len(), 3);
         assert_eq!(apply_search(&all, "/x").len(), 0); // tam yolda aranmaz
         assert_eq!(paths(apply_search(&all, "EKRAN")), ["a"]);
+    }
+
+    #[test]
+    fn live_photo_pairs() {
+        let mk = |name: &str, kind: Kind, ms: i64| {
+            let mut p = photo(&format!("/r/{name}"), "/r", name, (2024, 1, 1), (4, 3));
+            p.folder = "/r".into();
+            p.kind = kind;
+            p.duration_ms = ms;
+            p
+        };
+        let list = vec![
+            mk("IMG_1.HEIC", Kind::Photo, 0),
+            mk("img_1.mov", Kind::Video, 2_900),
+            mk("IMG_2.jpg", Kind::Photo, 0),
+            mk("IMG_2.MOV", Kind::Video, 45_000), // uzun: ayrı video
+            mk("IMG_3.png", Kind::Photo, 0),
+            mk("IMG_3.mov", Kind::Video, 2_000), // PNG canlı değil
+        ];
+        let out = pair_live_photos(list);
+        let names: Vec<&str> = out.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "IMG_1.HEIC",
+                "IMG_2.jpg",
+                "IMG_2.MOV",
+                "IMG_3.png",
+                "IMG_3.mov"
+            ]
+        );
+        assert_eq!(out[0].live, Live::Paired("/r/img_1.mov".into()));
+        assert!(!out[1].is_live());
     }
 
     #[test]

@@ -78,11 +78,18 @@ pub mod qobject {
         #[qproperty(QString, filter_value)]
         #[qproperty(QString, grouping)]
         #[qproperty(i32, row_height)]
+        // Bütün satırların kesin toplam yüksekliği (kaydırma çubuğu ListView'in tahminini kullanmaz).
+        #[qproperty(f64, total_height)]
         #[qproperty(i32, current_index)]
         // Görüntüleyici
         #[qproperty(bool, viewer_open)]
         // Açık öğe video mu (oynatıcı gösterilir).
         #[qproperty(bool, viewer_video)]
+        // Video çözülemiyorsa kodeğin adı ("H.265/HEVC"); değilse boş.
+        #[qproperty(QString, viewer_missing_codec)]
+        // Canlı fotoğraf (oynatılacak hareketli video var) ve 360° öğe.
+        #[qproperty(bool, viewer_live)]
+        #[qproperty(bool, viewer_spherical)]
         #[qproperty(QString, viewer_name)]
         #[qproperty(QString, viewer_meta)]
         #[qproperty(QString, viewer_url)]
@@ -168,6 +175,10 @@ pub mod qobject {
         #[qinvokable]
         fn set_visible_range(self: Pin<&mut Gallery>, first_row: i32, last_row: i32);
         #[qinvokable]
+        fn row_top(self: &Gallery, row: i32) -> f64;
+        #[qinvokable]
+        fn row_at(self: &Gallery, y: f64) -> i32;
+        #[qinvokable]
         fn select_filter(self: Pin<&mut Gallery>, kind: &QString, value: &QString);
         #[qinvokable]
         fn set_search(self: Pin<&mut Gallery>, text: &QString);
@@ -221,6 +232,9 @@ pub mod qobject {
         fn viewer_toggle_favorite(self: Pin<&mut Gallery>);
         #[qinvokable]
         fn viewer_delete_or_restore(self: Pin<&mut Gallery>);
+        // Açık canlı fotoğrafın videosunun adresi (gömülü videoyu gerekirse önbelleğe çıkarır).
+        #[qinvokable]
+        fn viewer_live_url(self: &Gallery) -> QString;
 
         // --- pencere
         #[qinvokable]
@@ -249,9 +263,13 @@ pub struct GalleryRust {
     filter_value: QString,
     grouping: QString,
     row_height: i32,
+    total_height: f64,
     current_index: i32,
     viewer_open: bool,
     viewer_video: bool,
+    viewer_missing_codec: QString,
+    viewer_live: bool,
+    viewer_spherical: bool,
     viewer_name: QString,
     viewer_meta: QString,
     viewer_url: QString,
@@ -310,9 +328,13 @@ impl Default for GalleryRust {
             filter_value: QString::default(),
             grouping: QString::from(state.settings.grouping()),
             row_height: state.settings.row_height(),
+            total_height: 0.0,
             current_index: -1,
             viewer_open: false,
             viewer_video: false,
+            viewer_missing_codec: QString::default(),
+            viewer_live: false,
+            viewer_spherical: false,
             viewer_name: QString::default(),
             viewer_meta: QString::default(),
             viewer_url: QString::default(),
@@ -362,7 +384,7 @@ impl cxx_qt::Initialize for qobject::Gallery {
         self.as_mut().sync_sources();
         // Önceki taramanın sonucu hemen gösterilir; tarama arka planda yalnız değişenleri okur.
         let index = Index::load(&self.rust().index_path);
-        let cached = index.photos(self.st().settings.folders());
+        let cached = library::pair_live_photos(index.photos(self.st().settings.folders()));
         self.as_mut().rust_mut().index = Arc::new(index);
         if !cached.is_empty() {
             {
@@ -443,6 +465,8 @@ impl qobject::Gallery {
             st.relayout();
         }
         self.as_mut().end_reset_model();
+        let total = self.st().total_height();
+        self.as_mut().set_total_height(total);
         self.as_mut().sync_props();
     }
 
@@ -451,6 +475,8 @@ impl qobject::Gallery {
         self.as_mut().begin_reset_model();
         self.as_mut().st_mut().relayout();
         self.as_mut().end_reset_model();
+        let total = self.st().total_height();
+        self.as_mut().set_total_height(total);
         let anchor = self.st().anchor;
         if let Some(row) = self.st().row_of_photo(anchor) {
             // Başlığın hemen altındaki ilk satır değil, başlığın kendisi görünür kalsın.
@@ -514,6 +540,8 @@ impl qobject::Gallery {
                     index_path.display()
                 );
             }
+            // İndeks ham taramayı saklar; Live Photo çiftleri gösterimden önce birleştirilir.
+            let photos = library::pair_live_photos(photos);
             if let Ok(g) = th.lock() {
                 let _ = g.0.queue(move |q| q.scan_finished(token, photos, index));
             }
@@ -598,6 +626,9 @@ impl qobject::Gallery {
         self.as_mut().rust_mut().get_mut().viewer_index = index;
         // Boyut adresten önce gelir: QML adres değişince sığdırırken doğru boyutu görsün.
         self.as_mut().set_viewer_video(v.video);
+        self.as_mut().set_viewer_missing_codec(qs(&v.missing_codec));
+        self.as_mut().set_viewer_live(v.live);
+        self.as_mut().set_viewer_spherical(v.spherical);
         self.as_mut().set_viewer_width(v.width);
         self.as_mut().set_viewer_height(v.height);
         self.as_mut().set_viewer_name(qs(&v.name));
@@ -710,6 +741,14 @@ impl qobject::Gallery {
 
     pub fn set_visible_range(self: Pin<&mut Self>, first_row: i32, last_row: i32) {
         self.st_mut().set_visible_range(first_row, last_row);
+    }
+
+    pub fn row_top(&self, row: i32) -> f64 {
+        self.st().row_top(row)
+    }
+
+    pub fn row_at(&self, y: f64) -> i32 {
+        self.st().row_at(y)
     }
 
     pub fn select_filter(mut self: Pin<&mut Self>, kind: &QString, value: &QString) {
@@ -960,6 +999,13 @@ impl qobject::Gallery {
         } else {
             self.delete_at(idx);
         }
+    }
+
+    pub fn viewer_live_url(&self) -> QString {
+        let cache = crate::thumbs::cache_base()
+            .join("ro-gallery")
+            .join("motion");
+        qs(&self.st().live_url(self.rust().viewer_index, &cache))
     }
 
     pub fn save_window_rect(&self, x: i32, y: i32, width: i32, height: i32) {

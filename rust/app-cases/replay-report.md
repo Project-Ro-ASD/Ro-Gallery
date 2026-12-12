@@ -2,7 +2,7 @@
 
 Build: `bash tests/parity/run.sh /src/target/release/ro-gallery`
 
-Passed: 321/321
+Passed: 322/322
 
 Fallback rate: not reported by this build
 

@@ -15,18 +15,21 @@ namespace ro_gui {
 class AppHost
 {
 public:
-    AppHost(const rust::Vec<rust::String>& args, rust::Str version);
+    AppHost(const rust::Vec<rust::String>& args, rust::Str version, bool unique);
     ~AppHost();
     std::int32_t exec();
+    // Başka bir örnek zaten çalışıyordu ve öne getirildi: bu süreç arayüz açmadan çıkar.
+    bool is_secondary() const { return secondary_; }
 
 private:
     int argc_ = 0;
     std::vector<QByteArray> storage_;
     std::vector<char*> argv_;
     std::unique_ptr<QApplication> app_;
+    bool secondary_ = false;
 };
 
-std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version);
+std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version, bool unique);
 
 // glibc'nin boştaki yığın belleğini işletim sistemine geri verir (küçük resim işçileri bittikten sonra).
 void trim_memory();

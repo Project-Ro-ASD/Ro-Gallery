@@ -79,6 +79,23 @@ const TEXTS: &[(&str, &str, &str)] = &[
         "Videonun biçimi bu sistemdeki çözücülerle açılamıyor ya da dosya bozuk. H.265/HEVC gibi bazı biçimler için ek bir çözücü paketi gerekebilir.",
         "The video format cannot be opened with the decoders on this system, or the file is damaged. Some formats such as H.265/HEVC may need an extra decoder package.",
     ),
+    (
+        "player.missingCodec",
+        "Bu video %1 biçiminde ve bu sistemde çözücüsü yok",
+        "This video is %1 and this system has no decoder for it",
+    ),
+    (
+        "player.missingCodecHint",
+        "Fedora'nın FFmpeg'i lisans nedeniyle bu biçimi içermiyor. Ek çözücü paketi (ör. RPM Fusion'daki FFmpeg) kurulursa Ro-Gallery onu kendiliğinden kullanır; uygulamada başka bir ayar gerekmez.",
+        "Fedora's FFmpeg leaves this format out for licensing reasons. If an extra decoder package (for example FFmpeg from RPM Fusion) is installed, Ro-Gallery uses it automatically; no other setting is needed.",
+    ),
+    ("viewer.live", "Canlı", "Live"),
+    ("viewer.liveTip", "Hareketli fotoğrafı oynat (L)", "Play the live photo (L)"),
+    (
+        "player.sphereHint",
+        "Etrafa bakmak için sürükleyin, yakınlaştırmak için tekerleği kullanın",
+        "Drag to look around, use the wheel to zoom",
+    ),
     ("dialog.subtitle", "Altyazı Dosyası Seç", "Choose a Subtitle File"),
     ("dialog.subtitles", "Altyazılar", "Subtitles"),
     // Durum hapı ve ayarlar

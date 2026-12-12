@@ -1,6 +1,14 @@
 {
     "filters": {
-        "album:ılık ırmak": [
+        "album:INI]": [
+        ],
+        "album:METİN]...": [
+        ],
+        "album:[--search": [
+        ],
+        "album:[--settings": [
+        ],
+        "album:日本語": [
         ],
         "deleted": [
         ],
@@ -10,7 +18,15 @@
         ],
         "photos": [
         ],
-        "source:ılık ırmak": [
+        "source:INI]": [
+        ],
+        "source:METİN]...": [
+        ],
+        "source:[--search": [
+        ],
+        "source:[--settings": [
+        ],
+        "source:日本語": [
         ],
         "util:360": [
         ],

@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-library", "İstanbul", "INI]", "[--search", "METİN]...", "KÖK..."]
+args = ["--dump-library", "--search", "IMG", "--search", "kure", "straße"]
 status.code = 0
 fs.sandbox = true

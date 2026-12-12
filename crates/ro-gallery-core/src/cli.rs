@@ -10,7 +10,7 @@
 use crate::exif;
 use crate::json::{Json, Object};
 use crate::library::{self, Photo};
-use crate::qstr::cmp_utf16;
+use crate::qstr::{self, cmp_utf16};
 use crate::qt::{self, SettingsData};
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -125,6 +125,23 @@ fn dump_library(args: &[String]) -> i32 {
         if p.is_video() {
             o.insert("kind", Json::str("video"));
             o.insert("duration", Json::Int(p.duration_ms));
+        }
+        match &p.live {
+            library::Live::None => {}
+            library::Live::Paired(video) => {
+                o.insert("live", Json::str("paired"));
+                o.insert("liveVideo", Json::str(qstr::file_name(video)));
+            }
+            library::Live::Embedded(start) => {
+                o.insert("live", Json::str("embedded"));
+                o.insert(
+                    "liveStart",
+                    Json::Int(i64::try_from(*start).unwrap_or(i64::MAX)),
+                );
+            }
+        }
+        if p.spherical {
+            o.insert("spherical", Json::Bool(true));
         }
         photo_arr.push(Json::Object(o));
     }

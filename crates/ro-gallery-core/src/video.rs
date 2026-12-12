@@ -17,6 +17,12 @@ mod ffi {
         duration_ms: i64,
         /// Kapsayıcının çekim tarihi etiketi (ISO 8601, olduğu gibi); yoksa boş.
         created: String,
+        /// FFmpeg'in kodek adı ("h264", "hevc", "vp9"...).
+        codec: String,
+        /// Bu sistemde çözücüsü var mı.
+        decodable: bool,
+        /// Eşdörtgen 360° video.
+        spherical: bool,
     }
 
     unsafe extern "C++" {
@@ -37,6 +43,12 @@ pub struct VideoMeta {
     pub duration_ms: i64,
     /// Kapsayıcıdaki çekim tarihi (yerel saat); yoksa `None`.
     pub created: Option<NaiveDateTime>,
+    /// FFmpeg'in kodek adı.
+    pub codec: String,
+    /// Bu sistemde çözücüsü var mı.
+    pub decodable: bool,
+    /// Eşdörtgen 360° video.
+    pub spherical: bool,
 }
 
 /// Videoyu FFmpeg ile açar; video akışı olmayan ya da açılamayan dosya `None`.
@@ -47,7 +59,27 @@ pub fn probe(path: &str) -> Option<VideoMeta> {
         height: info.height,
         duration_ms: info.duration_ms.max(0),
         created: parse_created(&info.created),
+        codec: info.codec,
+        decodable: info.decodable,
+        spherical: info.spherical,
     })
+}
+
+/// Kullanıcıya gösterilecek kodek adı ("hevc" → "H.265/HEVC").
+pub fn codec_display_name(codec: &str) -> String {
+    match codec {
+        "hevc" => "H.265/HEVC".to_owned(),
+        "h264" => "H.264/AVC".to_owned(),
+        "vvc" => "H.266/VVC".to_owned(),
+        "av1" => "AV1".to_owned(),
+        "vp9" => "VP9".to_owned(),
+        "vp8" => "VP8".to_owned(),
+        "mpeg4" => "MPEG-4 Part 2".to_owned(),
+        "mpeg2video" => "MPEG-2".to_owned(),
+        "prores" => "Apple ProRes".to_owned(),
+        "dnxhd" => "Avid DNxHD".to_owned(),
+        other => other.to_uppercase(),
+    }
 }
 
 /// Küçük resim için tek kare (en uzun kenarı en çok `max_side`, döndürülmüş).
@@ -98,5 +130,11 @@ mod tests {
         assert_eq!(parse_created("1904-01-01T00:00:00Z"), None);
         assert_eq!(parse_created(""), None);
         assert_eq!(parse_created("çöp"), None);
+    }
+
+    #[test]
+    fn codec_names() {
+        assert_eq!(codec_display_name("hevc"), "H.265/HEVC");
+        assert_eq!(codec_display_name("wmv3"), "WMV3");
     }
 }

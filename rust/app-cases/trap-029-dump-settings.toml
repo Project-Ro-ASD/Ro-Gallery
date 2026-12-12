@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "tests/parity/settings/bos.ini", "👍🏽 thumbs"]
+args = ["--dump-settings", "👍🏽 thumbs", "cikti.ini"]
 status.code = 0
 fs.sandbox = true

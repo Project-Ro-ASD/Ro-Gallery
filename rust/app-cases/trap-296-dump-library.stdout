@@ -1,14 +1,6 @@
 {
     "filters": {
-        "album:INI]": [
-        ],
-        "album:KÖK...": [
-        ],
-        "album:METİN]...": [
-        ],
-        "album:[--search": [
-        ],
-        "album:İstanbul": [
+        "album:straße": [
         ],
         "deleted": [
         ],
@@ -18,15 +10,7 @@
         ],
         "photos": [
         ],
-        "source:INI]": [
-        ],
-        "source:KÖK...": [
-        ],
-        "source:METİN]...": [
-        ],
-        "source:[--search": [
-        ],
-        "source:İstanbul": [
+        "source:straße": [
         ],
         "util:360": [
         ],
@@ -50,5 +34,9 @@
     "photos": [
     ],
     "search": {
+        "IMG": [
+        ],
+        "kure": [
+        ]
     }
 }

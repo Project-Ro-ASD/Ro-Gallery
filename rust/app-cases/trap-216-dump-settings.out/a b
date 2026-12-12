@@ -1,0 +1,10 @@
+[library]
+folders="/a,b/klasör", /tek, /tırnak \"iç\"
+
+[photos]
+deleted=/kağıt.jpg, /yüzde%20.jpg
+favorites=/yalniz-bir.jpg
+
+[view]
+grouping=months
+rowHeight=190

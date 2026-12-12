@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "é", "ÇIKIŞ.ini"]
+args = ["--dump-settings", "straße", "cikti.ini"]
 status.code = 0
 fs.sandbox = true

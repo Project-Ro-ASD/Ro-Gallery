@@ -15,6 +15,7 @@ extern "C" {
 #include <libavutil/dict.h>
 #include <libavutil/display.h>
 #include <libavutil/imgutils.h>
+#include <libavutil/spherical.h>
 #include <libswscale/swscale.h>
 }
 
@@ -123,6 +124,18 @@ VideoInfo probe_video(rust::Str path)
     if (created.empty())
         created = tag(st->metadata, "creation_time");
     info.created = rust::String(created);
+    info.codec = rust::String(avcodec_get_name(st->codecpar->codec_id));
+    // Bu sistemin FFmpeg'inde çözücüsü var mı (ör. ffmpeg-free'de H.265/HEVC yoktur).
+    info.decodable = avcodec_find_decoder(st->codecpar->codec_id) != nullptr;
+    // 360° video: kapsayıcıdaki küresel izdüşüm (sv3d) eşdörtgense.
+    if (const AVPacketSideData* sph = av_packet_side_data_get(st->codecpar->coded_side_data,
+                                                              st->codecpar->nb_coded_side_data,
+                                                              AV_PKT_DATA_SPHERICAL)) {
+        const auto* map = reinterpret_cast<const AVSphericalMapping*>(sph->data);
+        info.spherical = sph->size >= sizeof(AVSphericalMapping)
+                         && (map->projection == AV_SPHERICAL_EQUIRECTANGULAR
+                             || map->projection == AV_SPHERICAL_EQUIRECTANGULAR_TILE);
+    }
     info.ok = w > 0 && h > 0;
     return info;
 }

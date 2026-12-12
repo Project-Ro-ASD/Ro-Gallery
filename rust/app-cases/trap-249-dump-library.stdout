@@ -1,6 +1,6 @@
 {
     "filters": {
-        "album:👨‍👩‍👧 family": [
+        "album:": [
         ],
         "deleted": [
         ],
@@ -10,7 +10,7 @@
         ],
         "photos": [
         ],
-        "source:👨‍👩‍👧 family": [
+        "source:": [
         ],
         "util:360": [
         ],
@@ -34,5 +34,11 @@
     "photos": [
     ],
     "search": {
+        "DİKEY": [
+        ],
+        "klipler": [
+        ],
+        "webm": [
+        ]
     }
 }

@@ -214,6 +214,8 @@ MpvItem::MpvItem(QQuickItem* parent)
         {"ytdl", "no"},
         {"idle", "yes"},
         {"keep-open", "yes"},
+        // 360° fotoğraflar da bu öğede gösterilir: görsel süresiz ekranda kalır.
+        {"image-display-duration", "inf"},
         // Videonun yanındaki altyazılar (aynı ad ya da adı içeren) kendiliğinden yüklenir.
         {"sub-auto", "fuzzy"},
         {"sub-file-paths", "sub:subs:subtitles:Altyazı:Altyazılar"},
@@ -295,7 +297,7 @@ void MpvItem::setSource(const QString& source)
     if (source.isEmpty())
         command({"stop"});
     else if (renderReady_)
-        command({"loadfile", toMpvPath(source)});
+        load();
     // Bağlam henüz yoksa dosya renderReady() içinde yüklenir.
 }
 
@@ -305,7 +307,72 @@ void MpvItem::renderReady()
         return;
     renderReady_ = true;
     if (!source_.isEmpty())
-        command({"loadfile", toMpvPath(source_)});
+        load();
+}
+
+void MpvItem::load()
+{
+    if (!shared_->mpv)
+        return;
+    if (sphere_) {
+        // Çıktı boyutu öğeye göre (en çok 1920 geniş); bakış komutlarla değiştirilir, süzgeç
+        // yeniden kurulmaz. Etiket: @v360.
+        const double dpr = window() ? window()->devicePixelRatio() : 1.0;
+        const int w = std::clamp(int(std::lround(width() * dpr)) & ~1, 320, 1920);
+        const int h = std::max(180, int(std::lround(double(w) * height() / std::max(1.0, width()))) & ~1);
+        const double vfov = 2 * std::atan(std::tan(hfov_ * M_PI / 360) * h / w) * 180 / M_PI;
+        const QByteArray vf = QByteArray("@v360:v360=input=e:output=flat:interp=linear")
+                              + ":w=" + QByteArray::number(w) + ":h=" + QByteArray::number(h)
+                              + ":h_fov=" + QByteArray::number(hfov_, 'f', 2)
+                              + ":v_fov=" + QByteArray::number(vfov, 'f', 2)
+                              + ":yaw=" + QByteArray::number(yaw_, 'f', 2)
+                              + ":pitch=" + QByteArray::number(pitch_, 'f', 2);
+        mpv_set_property_string(shared_->mpv, "vf", vf.constData());
+    } else {
+        mpv_set_property_string(shared_->mpv, "vf", "");
+    }
+    command({"loadfile", toMpvPath(source_)});
+}
+
+void MpvItem::setSphere(bool sphere)
+{
+    if (sphere == sphere_)
+        return;
+    sphere_ = sphere;
+    yaw_ = 0;
+    pitch_ = 0;
+    hfov_ = 100;
+    Q_EMIT sphereChanged();
+    // Kaynak önce değiştiyse süzgeç yeni duruma göre kurulsun (bağlamaların sırası belirsiz).
+    if (renderReady_ && !source_.isEmpty())
+        load();
+}
+
+void MpvItem::applyView()
+{
+    const double w = std::max(1.0, width());
+    const double vfov = 2 * std::atan(std::tan(hfov_ * M_PI / 360) * height() / w) * 180 / M_PI;
+    const std::pair<const char*, double> values[] = {
+        {"yaw", yaw_}, {"pitch", pitch_}, {"h_fov", hfov_}, {"v_fov", vfov}};
+    for (const auto& [name, value] : values)
+        command({"vf-command", "v360", name, QByteArray::number(value, 'f', 2)});
+}
+
+void MpvItem::look(double dyaw, double dpitch)
+{
+    if (!sphere_)
+        return;
+    yaw_ = std::remainder(yaw_ + dyaw, 360.0);
+    pitch_ = std::clamp(pitch_ + dpitch, -89.0, 89.0);
+    applyView();
+}
+
+void MpvItem::zoomView(double factor)
+{
+    if (!sphere_ || factor <= 0)
+        return;
+    hfov_ = std::clamp(hfov_ / factor, 30.0, 120.0);
+    applyView();
 }
 
 void MpvItem::setPaused(bool paused)

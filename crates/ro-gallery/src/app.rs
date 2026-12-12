@@ -9,8 +9,9 @@ mod ffi {
         include!("ro-gallery/shim/app.h");
 
         type AppHost;
-        fn create_app(args: &Vec<String>, version: &str) -> UniquePtr<AppHost>;
+        fn create_app(args: &Vec<String>, version: &str, unique: bool) -> UniquePtr<AppHost>;
         fn exec(self: Pin<&mut AppHost>) -> i32;
+        fn is_secondary(self: &AppHost) -> bool;
         fn trim_memory();
     }
 }
@@ -33,8 +34,14 @@ pub fn run(opts: Options) -> i32 {
     );
     options::set_global(opts.clone());
 
+    // Tek örnek: ikinci başlatma çalışan pencereyi öne getirip çıkar. Sınama ve ölçüm kipleri
+    // (ekran görüntüsü, kaydırma ölçümü) her zaman kendi örneğini açar.
+    let unique = opts.screenshot.is_none() && opts.viewer_shot.is_none() && !opts.bench_scroll;
     // Sıra önemli: motor uygulamadan önce yok edilmelidir (Rust'ta tersi sırayla bırakılır).
-    let mut app = ffi::create_app(&args, VERSION);
+    let mut app = ffi::create_app(&args, VERSION, unique);
+    if app.as_ref().is_some_and(|a| a.is_secondary()) {
+        return 0;
+    }
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut e) = engine.as_mut() {
         // Ro tema modülü (org.ro.theme): QML_IMPORT_PATH yerine motora doğrudan eklenir.

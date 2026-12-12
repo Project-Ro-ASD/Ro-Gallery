@@ -1,6 +1,6 @@
 {
     "filters": {
-        "album:👍🏽 thumbs": [
+        "album:": [
         ],
         "deleted": [
         ],
@@ -10,7 +10,7 @@
         ],
         "photos": [
         ],
-        "source:👍🏽 thumbs": [
+        "source:": [
         ],
         "util:360": [
         ],

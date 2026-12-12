@@ -1,4 +1,4 @@
 bin.name = "ro-gallery"
-args = ["--dump-settings", "日本語"]
-status.code = 2
+args = ["--dump-settings", "日本語", "cikti.ini"]
+status.code = 0
 fs.sandbox = true

@@ -1,4 +1,0 @@
-bin.name = "ro-gallery"
-args = ["--dump-library", "--search", "klipler", "--search", "DİKEY", "--search", "👍🏽 thumbs", "tests/parity/fixtures/kok-b"]
-status.code = 0
-fs.sandbox = true
