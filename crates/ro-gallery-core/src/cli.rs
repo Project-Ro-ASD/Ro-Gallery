@@ -195,6 +195,7 @@ fn dump_settings(args: &[String]) -> i32 {
     o.insert("deleted", Json::strings(deleted.iter().cloned()));
     o.insert("rowHeight", Json::Int(i64::from(s.row_height)));
     o.insert("grouping", Json::str(&s.grouping));
+    o.insert("showUnreadable", Json::Bool(s.show_unreadable));
     print_json(o);
 
     // Qt'nin INI yazım biçimini kaydetmek için okunanı sıralı listelerle yeniden yaz.
@@ -204,6 +205,7 @@ fn dump_settings(args: &[String]) -> i32 {
         deleted,
         row_height: s.row_height,
         grouping: s.grouping,
+        show_unreadable: s.show_unreadable,
     };
     if qt::write_settings(output, &out) {
         0

@@ -3,10 +3,11 @@
 Ro-ASD için Rust ile, Qt Quick ve Kirigami arayüzüyle (cxx-qt) geliştirilen yerel
 fotoğraf kitaplığı ve görüntüleyici. Görünümü Ro tema kurallarına uyar. Proje geliştirme aşamasındadır; henüz Ro-Repo üzerinden yayınlanmaz.
 
-Fotoğrafları seçilen klasörlerden tarar, tarihe göre gruplar, dosya adına göre
-arar ve favorilere ekler. Görüntüleyicide yakınlaştırma, kaydırma ve klavye ile
-gezinme bulunur. Fotoğraflar bilgisayarda kalır; **Upload** eylemi dosyaları ilk
-kaynak klasöre kopyalar. Video ve bazı yardımcı gezinme öğeleri henüz uygulanmamıştır.
+Fotoğrafları seçilen klasörlerden tarar, çekim tarihine göre gruplar, dosya ve
+klasör adına göre arar ve favorilere ekler. Görüntüleyicide yakınlaştırma, kaydırma
+ve klavye ile gezinme bulunur. Fotoğraflar bilgisayarda kalır; **İçe Aktar** eylemi
+dosyaları ilk kaynak klasöre kopyalar. Arayüz sistem diline göre Türkçe ya da
+İngilizcedir. Video ve bazı yardımcı gezinme öğeleri henüz uygulanmamıştır.
 
 ## Fedora 44 üzerinde geliştirme
 
@@ -33,8 +34,13 @@ sistemine dosya yüklenmez.
 
 ## Kullanım
 
-- **Sources +** ile fotoğraf klasörlerini ekleyin; alt klasörler de taranır.
-- **Years / Months / Days** ile gruplamayı, sürgü ile küçük resim boyutunu değiştirin.
+- **Kaynaklar +** ile fotoğraf klasörlerini ekleyin; alt klasörler de taranır. Uzun bir
+  tarama durum hapındaki düğmeyle durdurulabilir.
+- **Yıllar / Aylar / Günler** ile gruplamayı, sürgü ile küçük resim boyutunu değiştirin.
+- Arama dosya adında ve dosyanın bulunduğu klasörün adında yapılır; büyük/küçük harf ve
+  Türkçe I/İ/ı/i ayrımı yok sayılır.
+- **Ayarlar** (sol alt): bozuk ya da desteklenmeyen dosyalar varsayılan olarak gizlenir;
+  "Tanımlanamayan görselleri göster" açılırsa uyarı simgeli boş bir kutu olarak görünür.
 - Fotoğrafa çift tıklayarak görüntüleyiciyi açın. Tekerlek yakınlaştırır;
   sürükleme görüntüyü kaydırır; `←` / `→` gezinir, `Esc` kapatır.
 - `F` favori durumunu, `Del` uygulama içindeki silindi işaretini değiştirir.
@@ -46,14 +52,18 @@ Silme işlemi dosyayı fiziksel olarak silmez veya sistem çöp kutusuna taşım
 | --- | --- |
 | Ayarlar, kaynaklar ve favoriler | `~/.config/Ro-ASD/ro-gallery.ini` |
 | Küçük resim önbelleği | `~/.cache/thumbnails/` (freedesktop ortak önbelleği) |
+| Kitaplık indeksi | `~/.cache/ro-gallery/library-index` |
 
-XDG ortam değişkenleri desteklenir. Önceki prototipin ayarları otomatik taşınmaz.
+Kitaplık indeksi bir önceki taramanın sonucudur: açılışta kitaplık hemen ondan
+gösterilir, arka plandaki tarama yalnız değişen dosyaları (boyut ya da değişiklik
+zamanı) yeniden okur. Silinirse ilk açılışta yeniden oluşur. XDG ortam değişkenleri
+desteklenir.
 
 ## Kontroller ve paketleme
 
 ```bash
 bash tools/project-ci
-bash tools/build-rpm 0.2.1 x86_64 "$PWD/release-rpms"
+bash tools/build-rpm 0.3.0 x86_64 "$PWD/release-rpms"
 ```
 
 RPM derlemesi Fedora 44 üzerinde, hedef mimaride çalıştırılır; `x86_64` ve

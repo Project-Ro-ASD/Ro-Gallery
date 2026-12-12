@@ -4,7 +4,7 @@
   "run": [
     "bash",
     "tests/parity/run.sh",
-    "/src/build-parity/ro-gallery"
+    "/src/target/release/ro-gallery"
   ],
   "timeout_secs": 30,
   "fresh": [

@@ -9,15 +9,17 @@ use crate::fmt::url_to_path;
 use crate::options;
 use crate::pool::{self, Pool};
 use crate::settings::Settings;
-use crate::state::{Key, State, ThumbEffect};
+use crate::state::{self as state_mod, ImportReport, Key, State, ThumbEffect};
 use crate::thumbs::Thumbnailer;
 use core::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QStringList, QVariant,
 };
+use ro_gallery_core::index::Index;
 use ro_gallery_core::library::{self, Photo};
 use ro_gallery_core::qt;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -58,6 +60,10 @@ pub mod qobject {
         // Tarama ve durum
         #[qproperty(bool, scanning)]
         #[qproperty(QString, scan_text)]
+        #[qproperty(QString, status_text)]
+        // Kısa bildirim (içe aktarma sonucu); QML birkaç saniye sonra temizler.
+        #[qproperty(QString, notice)]
+        #[qproperty(bool, show_unreadable)]
         #[qproperty(i32, total_count)]
         #[qproperty(i32, photo_count)]
         #[qproperty(i32, folder_count)]
@@ -190,6 +196,14 @@ pub mod qobject {
         #[qinvokable]
         fn has_folders(self: &Gallery) -> bool;
         #[qinvokable]
+        fn cancel_scan(self: Pin<&mut Gallery>);
+        #[qinvokable]
+        fn set_unreadable_visible(self: Pin<&mut Gallery>, on: bool);
+        #[qinvokable]
+        fn clear_notice(self: Pin<&mut Gallery>);
+        #[qinvokable]
+        fn tr(self: &Gallery, key: &QString) -> QString;
+        #[qinvokable]
         fn file_url(self: &Gallery, path: &QString) -> QString;
 
         // --- görüntüleyici
@@ -216,6 +230,9 @@ pub mod qobject {
 pub struct GalleryRust {
     scanning: bool,
     scan_text: QString,
+    status_text: QString,
+    notice: QString,
+    show_unreadable: bool,
     total_count: i32,
     photo_count: i32,
     folder_count: i32,
@@ -252,6 +269,9 @@ pub struct GalleryRust {
     state: State,
     /// Görüntüleyiciye açılan fotoğrafın görüntü sırasındaki indisi.
     viewer_index: i32,
+    /// Kalıcı kitaplık indeksi (önceki taramanın sonucu) ve dosyası.
+    index: Arc<Index>,
+    index_path: PathBuf,
 }
 
 impl Default for GalleryRust {
@@ -264,9 +284,13 @@ impl Default for GalleryRust {
             Some((w, h)) => (w, h, true),
             None => rect.map_or((1380, 880, false), |r| (r.2, r.3, false)),
         };
+        let show_unreadable = state.settings.show_unreadable();
         Self {
             scanning: false,
             scan_text: QString::default(),
+            status_text: QString::default(),
+            notice: QString::default(),
+            show_unreadable,
             total_count: 0,
             photo_count: 0,
             folder_count: 0,
@@ -302,6 +326,10 @@ impl Default for GalleryRust {
             bench_scroll: opts.bench_scroll,
             state,
             viewer_index: -1,
+            index: Arc::new(Index::default()),
+            index_path: crate::thumbs::cache_base()
+                .join("ro-gallery")
+                .join("library-index"),
         }
     }
 }
@@ -323,6 +351,19 @@ impl cxx_qt::Initialize for qobject::Gallery {
         );
         self.as_mut().rust_mut().state.pool = Some(pool);
         self.as_mut().sync_sources();
+        // Önceki taramanın sonucu hemen gösterilir; tarama arka planda yalnız değişenleri okur.
+        let index = Index::load(&self.rust().index_path);
+        let cached = index.photos(self.st().settings.folders());
+        self.as_mut().rust_mut().index = Arc::new(index);
+        if !cached.is_empty() {
+            {
+                let st = self.as_mut().st_mut();
+                st.all = cached;
+                st.rebuild_covers();
+            }
+            self.as_mut().sync_sources();
+            self.as_mut().refresh_view();
+        }
         self.as_mut().rescan();
     }
 }
@@ -344,6 +385,8 @@ impl qobject::Gallery {
 
     /// Durumdan türeyen özellikleri (sayılar, boş görünüm, seçim) Qt'ye yansıtır.
     fn sync_props(mut self: Pin<&mut Self>) {
+        let status = self.st().status_text();
+        self.as_mut().set_status_text(qs(&status));
         let (total, count, folders, empty, current, kind, value, grouping, row_h) = {
             let st = self.st();
             (
@@ -429,56 +472,89 @@ impl qobject::Gallery {
             return;
         }
         self.as_mut().set_scanning(true);
-        self.as_mut().set_scan_text(qs("Taranıyor…"));
+        let text = self.st().scan_text(0, 0);
+        self.as_mut().set_scan_text(qs(&text));
         self.as_mut().st_mut().scanning = true;
+        let cache = Arc::clone(&self.rust().index);
+        let index_path = self.rust().index_path.clone();
         let th = Mutex::new((self.qt_thread(), Instant::now()));
         std::thread::spawn(move || {
-            let progress = |n: usize| {
-                if !n.is_multiple_of(20) {
+            let progress = |n: usize, total: usize| {
+                if !n.is_multiple_of(20) && n != total {
                     return;
                 }
                 if let Ok(mut g) = th.lock() {
-                    if g.1.elapsed() < Duration::from_millis(120) {
+                    if g.1.elapsed() < Duration::from_millis(120) && n != total {
                         return;
                     }
                     g.1 = Instant::now();
                     let _ = g.0.queue(move |q| {
-                        q.scan_progress(token, n);
+                        q.scan_progress(token, n, total);
                     });
                 }
             };
             let cancelled = || gen.load(Ordering::SeqCst) != token;
-            let photos = library::scan_folders_with(&folders, &progress, &cancelled);
-            if !cancelled() {
-                if let Ok(g) = th.lock() {
-                    let _ = g.0.queue(move |q| q.scan_finished(token, photos));
-                }
+            let photos = library::scan_folders_with(&folders, Some(&cache), &progress, &cancelled);
+            if cancelled() {
+                return;
+            }
+            let index = Index::from_photos(&photos);
+            if let Err(e) = index.save(&index_path) {
+                eprintln!(
+                    "ro-gallery: kitaplık indeksi yazılamadı: {}: {e}",
+                    index_path.display()
+                );
+            }
+            if let Ok(g) = th.lock() {
+                let _ = g.0.queue(move |q| q.scan_finished(token, photos, index));
             }
         });
     }
 
-    fn scan_progress(mut self: Pin<&mut Self>, token: u64, n: usize) {
+    fn scan_progress(mut self: Pin<&mut Self>, token: u64, n: usize, total: usize) {
         if self.st().scan_gen.load(Ordering::SeqCst) != token {
             return;
         }
-        self.as_mut()
-            .set_scan_text(qs(&format!("{n} fotoğraf bulundu…")));
+        let text = self.st().scan_text(n, total);
+        self.as_mut().set_scan_text(qs(&text));
     }
 
-    fn scan_finished(mut self: Pin<&mut Self>, token: u64, photos: Vec<Photo>) {
+    fn scan_finished(mut self: Pin<&mut Self>, token: u64, photos: Vec<Photo>, index: Index) {
         if self.st().scan_gen.load(Ordering::SeqCst) != token {
             return;
         }
+        // İndeksten gösterilen kitaplık tazelendiyse kullanıcının baktığı yer korunur.
+        let anchor_path = self.st().photo(self.st().anchor).map(|p| p.path.clone());
+        let had_photos = !self.st().all.is_empty();
+        let unchanged = self.st().all == photos;
+        self.as_mut().rust_mut().index = Arc::new(index);
         {
             let st = self.as_mut().st_mut();
-            st.all = photos;
             st.scanning = false;
+            if !unchanged {
+                st.all = photos;
+            }
             st.rebuild_covers();
         }
         self.as_mut().set_scanning(false);
         self.as_mut().sync_sources();
+        if unchanged {
+            self.as_mut().sync_props();
+            return;
+        }
         self.as_mut().refresh_view();
-        self.as_mut().scroll_to_top();
+        let anchor_row = anchor_path
+            .and_then(|path| {
+                self.st()
+                    .order
+                    .iter()
+                    .position(|&i| self.st().all[i as usize].path == path)
+            })
+            .and_then(|i| self.st().row_of_photo(i as i32));
+        match anchor_row {
+            Some(row) if had_photos => self.as_mut().restore_row(row as i32),
+            _ => self.as_mut().scroll_to_top(),
+        }
     }
 
     fn thumb_done(
@@ -746,11 +822,74 @@ impl qobject::Gallery {
         self.rescan();
     }
 
-    pub fn import_files(self: Pin<&mut Self>, files: &QStringList) {
+    /// Dosyaları ilk kaynak klasöre arka planda kopyalar; ilerleme ve sonuç bildirimde görünür.
+    pub fn import_files(mut self: Pin<&mut Self>, files: &QStringList) {
         let paths: Vec<String> = files.iter().map(|f| url_to_path(&f.to_string())).collect();
-        if self.st().import_files(&paths) > 0 {
+        let Some(dest) = self.st().import_target() else {
+            return;
+        };
+        if paths.is_empty() {
+            return;
+        }
+        let lang = self.st().lang;
+        let first = match lang {
+            ro_gallery_core::i18n::Lang::Tr => "Kopyalanıyor…",
+            ro_gallery_core::i18n::Lang::En => "Copying…",
+        };
+        self.as_mut().set_notice(qs(first));
+        let th = Mutex::new(self.qt_thread());
+        std::thread::spawn(move || {
+            let progress = |done: usize, total: usize| {
+                let text = format!(
+                    "{first} {} / {}",
+                    state_mod::group_digits(done, lang),
+                    state_mod::group_digits(total, lang)
+                );
+                if let Ok(g) = th.lock() {
+                    let _ = g.queue(move |q| q.set_notice(qs(&text)));
+                }
+            };
+            let report = state_mod::import_files(&paths, &dest, &progress);
+            if let Ok(g) = th.lock() {
+                let _ = g.queue(move |q| q.import_finished(report));
+            }
+        });
+    }
+
+    fn import_finished(mut self: Pin<&mut Self>, report: ImportReport) {
+        let text = report.text(self.st().lang);
+        self.as_mut().set_notice(qs(&text));
+        if report.copied > 0 {
             self.rescan();
         }
+    }
+
+    pub fn cancel_scan(mut self: Pin<&mut Self>) {
+        if !self.st().scanning {
+            return;
+        }
+        // Çalışan tarama kendi belirtecinin eskidiğini görüp durur; ekrandaki liste kalır.
+        self.st().scan_gen.fetch_add(1, Ordering::SeqCst);
+        self.as_mut().st_mut().scanning = false;
+        self.as_mut().set_scanning(false);
+        self.sync_props();
+    }
+
+    pub fn set_unreadable_visible(mut self: Pin<&mut Self>, on: bool) {
+        if self.st().settings.show_unreadable() == on {
+            return;
+        }
+        self.as_mut().st_mut().settings.set_show_unreadable(on);
+        self.as_mut().set_show_unreadable(on);
+        self.refresh_view();
+    }
+
+    pub fn clear_notice(self: Pin<&mut Self>) {
+        self.set_notice(QString::default());
+    }
+
+    pub fn tr(&self, key: &QString) -> QString {
+        qs(&self.st().tr(&key.to_string()))
     }
 
     pub fn has_folders(&self) -> bool {

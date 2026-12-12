@@ -34,7 +34,7 @@ crates/ro-gallery/
   qml/
     Main.qml          pencere, kenar çubuğu + içerik, diyaloglar, durum hapı, boş görünüm
     Sidebar.qml, NavItem.qml, AlbumTile.qml
-    TopBar.qml        Years/Months/Days, yakınlaştırma, Upload, arama
+    TopBar.qml        Yıllar/Aylar/Günler, yakınlaştırma, İçe Aktar, arama
     PhotoGrid.qml, PhotoCell.qml, CornerMask.qml
     Viewer.qml
     DimLabel.qml      ikincil metin (zemin ile metnin %72 karışımı)
@@ -150,8 +150,10 @@ yalnızca bellek ölçümü içindir.
 - Elle yazılmış `unsafe` yoktur. `ro-gallery-core` `#![deny(unsafe_code)]`; yalnızca `qt.rs`, `cxx` köprüsünün ürettiği kod
   için izin verir. `ro-gallery`'de `gallery.rs`, cxx-qt köprüsünün ürettiği kod için izin verir.
 - EXIF okuyucu bozuk girdide panik etmez, `None` döner (birim testleri `exif.rs` içindedir).
-- Kayıttaki mevcut davranış kusurları (tarih önceliği, yönlendirmenin boyuta yansımaması vb.) bilerek korunur;
-  düzeltmeler ayrı bir aşamada, kayıt bilinçli güncellenerek yapılır.
+- Kayıttaki davranış kusurları Aşama 4'te düzeltildi ve kayıt bilinçli olarak yeniden alındı
+  (bkz. [`tests/parity/README.md`](../tests/parity/README.md)).
+- Arayüz metinleri `src/i18n.rs` tablosundadır (Türkçe/İngilizce, sistem diline göre); QML `gallery.tr("anahtar")`
+  ile alır. Testler QML'deki her anahtarın çevirisi olduğunu denetler. Eşlik komutları İngilizce kalır.
 - Gerekli Rust sürümü 1.88 (`cxx`, `cxx-qt`). Bağımlılıklar tam sürümle sabitlenmiştir (`=`): `cxx`/`cxx-build` 1.0.206,
   `cxx-qt`/`cxx-qt-lib`/`cxx-qt-build` 0.10.0, `png` 0.18.1, `md-5` 0.11.0, `chrono` 0.4.46.
 

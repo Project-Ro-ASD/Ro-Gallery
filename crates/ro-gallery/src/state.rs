@@ -2,10 +2,12 @@
 //! küçük resim durumu ve görüntüleyici bilgisi. Qt'ye dokunmaz; köprü (`gallery.rs`) ince bir katmandır.
 
 use crate::fmt::{file_uri, human_date, human_size, json_string};
+use crate::i18n;
 use crate::layout::{self, GroupSpan, Params, Row, RowKind};
 use crate::pool::{Job, Pool};
 use crate::settings::Settings;
 use crate::thumbs::{self, Bucket, Outcome, Thumbnailer};
+use ro_gallery_core::i18n::Lang;
 use ro_gallery_core::library::{self, Photo};
 use ro_gallery_core::qstr::file_name;
 use ro_gallery_core::qt;
@@ -52,7 +54,49 @@ pub enum ThumbEffect {
     Covers,
 }
 
+/// İçe aktarmanın sonucu (durum hapında gösterilir).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ImportReport {
+    pub copied: usize,
+    /// Görsel olmadığı için atlanan dosyalar.
+    pub skipped: usize,
+    /// Okunamayan ya da yazılamayan dosyalar.
+    pub failed: usize,
+}
+
+impl ImportReport {
+    pub fn text(&self, lang: Lang) -> String {
+        let mut parts = Vec::new();
+        match lang {
+            Lang::Tr => {
+                parts.push(format!("{} fotoğraf eklendi", self.copied));
+                if self.skipped > 0 {
+                    parts.push(format!("{} dosya görsel değil", self.skipped));
+                }
+                if self.failed > 0 {
+                    parts.push(format!("{} dosya kopyalanamadı", self.failed));
+                }
+            }
+            Lang::En => {
+                parts.push(if self.copied == 1 {
+                    "1 photo added".to_owned()
+                } else {
+                    format!("{} photos added", self.copied)
+                });
+                if self.skipped > 0 {
+                    parts.push(format!("{} not an image", self.skipped));
+                }
+                if self.failed > 0 {
+                    parts.push(format!("{} could not be copied", self.failed));
+                }
+            }
+        }
+        parts.join(" · ")
+    }
+}
+
 pub struct State {
+    pub lang: Lang,
     pub settings: Settings,
     pub all: Vec<Photo>,
     pub filter_kind: String,
@@ -81,6 +125,7 @@ pub struct State {
 impl State {
     pub fn new(settings: Settings, thumbnailer: Arc<Thumbnailer>) -> Self {
         Self {
+            lang: Lang::from_env(),
             settings,
             all: Vec::new(),
             filter_kind: "library".into(),
@@ -113,6 +158,42 @@ impl State {
         self.order.len() as i32
     }
 
+    /// Arayüz metni (bkz. [`i18n`]).
+    pub fn tr(&self, key: &str) -> String {
+        i18n::text(self.lang, key).to_owned()
+    }
+
+    /// Durum hapı: "1.234 fotoğraf · 2 klasör".
+    pub fn status_text(&self) -> String {
+        let n = group_digits(self.order.len(), self.lang);
+        let folders = self.settings.folders().len();
+        match self.lang {
+            Lang::Tr => format!("{n} fotoğraf · {folders} klasör"),
+            Lang::En => format!(
+                "{n} photo{} · {folders} folder{}",
+                if self.order.len() == 1 { "" } else { "s" },
+                if folders == 1 { "" } else { "s" }
+            ),
+        }
+    }
+
+    /// Tarama ilerlemesi: "Taranıyor… 120 / 4.000".
+    pub fn scan_text(&self, done: usize, total: usize) -> String {
+        let word = match self.lang {
+            Lang::Tr => "Taranıyor…",
+            Lang::En => "Scanning…",
+        };
+        if total == 0 {
+            word.to_owned()
+        } else {
+            format!(
+                "{word} {} / {}",
+                group_digits(done, self.lang),
+                group_digits(total, self.lang)
+            )
+        }
+    }
+
     pub fn is_deleted_view(&self) -> bool {
         self.filter_kind == "deleted"
     }
@@ -131,32 +212,39 @@ impl State {
     /// Satır düzeni ayrıca `relayout` ile hesaplanır.
     pub fn rebuild_view(&mut self) {
         let keep: Option<String> = self.photo(self.current).map(|p| p.path.clone());
-        let filtered = library::apply_filter(
+        let mut filtered = library::apply_filter(
             &self.all,
             &self.filter_kind,
             &self.filter_value,
             self.settings.favorites(),
             self.settings.deleted(),
         );
+        if !self.settings.show_unreadable() {
+            filtered.retain(|p| !p.is_unreadable());
+        }
         let searched = library::apply_search(&filtered, &self.search);
         let base = self.all.as_ptr() as usize;
         let size = std::mem::size_of::<Photo>();
         let index_of = |p: &Photo| ((std::ptr::from_ref(p) as usize - base) / size) as u32;
 
         self.order = searched.iter().map(|p| index_of(p)).collect();
-        self.groups = library::group_photos(searched.iter().copied(), self.settings.grouping())
-            .into_iter()
-            .scan(0u32, |start, g| {
-                let span = GroupSpan {
-                    label: g.label,
-                    subtitle: g.subtitle,
-                    start: *start,
-                    len: g.photos.len() as u32,
-                };
-                *start += span.len;
-                Some(span)
-            })
-            .collect();
+        self.groups = library::group_photos_in(
+            searched.iter().copied(),
+            self.settings.grouping(),
+            self.lang,
+        )
+        .into_iter()
+        .scan(0u32, |start, g| {
+            let span = GroupSpan {
+                label: g.label,
+                subtitle: g.subtitle,
+                start: *start,
+                len: g.photos.len() as u32,
+            };
+            *start += span.len;
+            Some(span)
+        })
+        .collect();
         self.thumb_state = vec![TS_NONE; self.order.len()];
         self.epoch += 1;
         self.current = keep
@@ -221,7 +309,7 @@ impl State {
         s
     }
 
-    /// Satırdaki hücrelerin hazır küçük resim adresleri (hazır değilse boş metin).
+    /// Satırdaki hücrelerin hazır küçük resim adresleri (hazır değilse boş metin, çözülemediyse `!`).
     pub fn thumbs_json(&self, row: usize) -> String {
         let Some(RowKind::Photos { first, count }) = self.rows.get(row).map(|r| r.kind) else {
             return "[]".into();
@@ -231,7 +319,11 @@ impl State {
             if i > first {
                 s.push(',');
             }
-            s.push_str(&json_string(&self.thumb_url(i)));
+            if self.thumb_state[i as usize] == TS_FAILED {
+                s.push_str("\"!\"");
+            } else {
+                s.push_str(&json_string(&self.thumb_url(i)));
+            }
         }
         s.push(']');
         s
@@ -401,7 +493,7 @@ impl State {
                     photo: self
                         .all
                         .iter()
-                        .find(|p| p.root == *folder)
+                        .find(|p| p.root == *folder && !p.is_unreadable())
                         .map(|p| p.path.clone()),
                     state: TS_NONE,
                 }
@@ -441,35 +533,52 @@ impl State {
             return None;
         }
         let k = self.filter_kind.as_str();
+        let tr = self.lang == Lang::Tr;
+        let pick = |a: &str, b: &str| if tr { a.to_owned() } else { b.to_owned() };
         Some(if self.settings.folders().is_empty() {
             (
-                "Fotoğraf kitaplığınız boş".into(),
-                "Başlamak için soldaki Sources bölümünden + düğmesiyle taranacak klasörleri seçin."
-                    .into(),
+                pick("Fotoğraf kitaplığınız boş", "Your photo library is empty"),
+                pick(
+                    "Başlamak için soldaki Kaynaklar bölümünden + düğmesiyle taranacak klasörleri seçin.",
+                    "To begin, choose the folders to scan with the + button under Sources on the left.",
+                ),
                 true,
             )
         } else if matches!(k, "videos" | "util:live" | "util:360") {
             (
-                "2. adımda gelecek".into(),
-                "Video desteği sonraki adımda eklenecek.".into(),
+                pick("Yakında", "Coming soon"),
+                pick(
+                    "Video desteği sonraki bir sürümde eklenecek.",
+                    "Video support will be added in a later version.",
+                ),
                 false,
             )
         } else if k == "deleted" {
             (
-                "Çöp kutusu boş".into(),
-                "Sildiğiniz fotoğraflar burada görünür.".into(),
+                pick("Çöp kutusu boş", "Trash is empty"),
+                pick(
+                    "Sildiğiniz fotoğraflar burada görünür.",
+                    "Photos you delete appear here.",
+                ),
                 false,
             )
-        } else if !self.search.is_empty() {
+        } else if !self.search.trim().is_empty() {
             (
-                "Sonuç yok".into(),
-                format!("“{}” için eşleşen fotoğraf bulunamadı.", self.search),
+                pick("Sonuç yok", "No results"),
+                if tr {
+                    format!("“{}” için eşleşen fotoğraf bulunamadı.", self.search.trim())
+                } else {
+                    format!("No photos match “{}”.", self.search.trim())
+                },
                 false,
             )
         } else {
             (
-                "Fotoğraf bulunamadı".into(),
-                "Bu görünümde gösterilecek fotoğraf yok.".into(),
+                pick("Fotoğraf bulunamadı", "No photos found"),
+                pick(
+                    "Bu görünümde gösterilecek fotoğraf yok.",
+                    "There are no photos to show in this view.",
+                ),
                 false,
             )
         })
@@ -523,14 +632,17 @@ impl State {
         if w <= 0 || h <= 0 {
             (w, h) = (p.width, p.height);
         }
+        let dims = if p.is_unreadable() {
+            self.tr("viewer.unreadable")
+        } else {
+            format!("{}×{}", p.width, p.height)
+        };
         Some(Viewer {
             name: p.name.clone(),
             meta: format!(
-                "{} · {} · {}×{} · {}/{}",
-                human_date(&p.dt),
-                human_size(p.size),
-                p.width,
-                p.height,
+                "{} · {} · {dims} · {}/{}",
+                human_date(&p.dt, self.lang),
+                human_size(p.size, self.lang),
                 index + 1,
                 self.count()
             ),
@@ -549,51 +661,126 @@ impl State {
 
     // -------------------------------------------------------------- içe aktarma
 
-    /// Dosyaları ilk kaynak klasöre kopyalar (`MainWindow::importPhotos`): aynı ad varsa `ad-1.uzantı`.
-    pub fn import_files(&self, files: &[String]) -> usize {
-        let Some(dest) = self.settings.folders().first() else {
-            return 0;
-        };
-        let mut copied = 0;
-        for f in files {
-            let name = file_name(f);
-            let (base, suffix) = match name.rfind('.') {
-                Some(i) => (&name[..i], &name[i + 1..]),
-                None => (name, ""),
-            };
-            if copy_without_overwrite(f, dest, name, base, suffix) {
-                copied += 1;
-            }
-        }
-        copied
+    /// İçe aktarmanın hedefi: ilk kaynak klasör.
+    pub fn import_target(&self) -> Option<String> {
+        self.settings.folders().first().cloned()
     }
 }
 
-/// `ad`, yoksa `ad-1.uzantı`, `ad-2.uzantı`... adıyla kopyalar. Hedef `create_new` ile açılır:
-/// arada başka biri aynı adı oluştursa bile var olan dosyanın üzerine yazılmaz.
+/// Dosyaları `dest` klasörüne kopyalar: aynı ad varsa `ad-1.uzantı`. Görsel olmayanlar atlanır.
+/// Arayüzü bekletmemek için arka plan iş parçacığında çağrılır; `progress(kopyalanan, toplam)`.
+pub fn import_files(files: &[String], dest: &str, progress: &dyn Fn(usize, usize)) -> ImportReport {
+    let mut report = ImportReport::default();
+    for (k, f) in files.iter().enumerate() {
+        let name = file_name(f);
+        if !library::is_image_file(name) {
+            report.skipped += 1;
+            continue;
+        }
+        let (base, suffix) = match name.rfind('.') {
+            Some(i) => (&name[..i], &name[i + 1..]),
+            None => (name, ""),
+        };
+        if copy_without_overwrite(f, dest, name, base, suffix) {
+            report.copied += 1;
+        } else {
+            report.failed += 1;
+        }
+        progress(k + 1, files.len());
+    }
+    report
+}
+
+/// Binlik ayırıcılı sayı: "12,345" / "12.345".
+pub fn group_digits(n: usize, lang: Lang) -> String {
+    let sep = match lang {
+        Lang::Tr => '.',
+        Lang::En => ',',
+    };
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(sep);
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// `ad`, yoksa `ad-1.uzantı`, `ad-2.uzantı`... adıyla kopyalar; var olan dosyanın üzerine asla yazmaz.
+///
+/// Önce hedef klasörde gizli bir geçici dosyaya kopyalanır (tarama `.` ile başlayan adları atlar),
+/// özgün dosyanın değişiklik zamanı korunur ve veri diske yazdırılır (`sync_all`). Sonra
+/// `hard_link` ile asıl ada bağlanır: bağlantı var olan adı ezmez ve yarım kalmış bir kopya hiçbir
+/// zaman asıl adla görünmez (uygulama kopyalarken kapanırsa yalnız gizli geçici dosya kalır).
+/// Sert bağlantı desteklemeyen dosya sistemlerinde (FAT/exFAT) asıl ad `create_new` ile yazılır.
 fn copy_without_overwrite(src: &str, dest: &str, name: &str, base: &str, suffix: &str) -> bool {
-    let Ok(mut input) = std::fs::File::open(src) else {
+    use std::fs::{self, File, OpenOptions};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+    let Ok(mut input) = File::open(src) else {
         return false;
     };
+    let modified = input.metadata().and_then(|m| m.modified()).ok();
+    let tmp = format!(
+        "{dest}/.ro-gallery-import-{}-{}.part",
+        std::process::id(),
+        SERIAL.fetch_add(1, Ordering::Relaxed)
+    );
+    let Ok(mut out) = OpenOptions::new().write(true).create_new(true).open(&tmp) else {
+        return false;
+    };
+    let written = std::io::copy(&mut input, &mut out).is_ok()
+        && modified.is_none_or(|t| out.set_modified(t).is_ok())
+        && out.sync_all().is_ok();
+    drop(out);
+    let published = written && publish_copy(&tmp, dest, name, base, suffix);
+    let _ = fs::remove_file(&tmp);
+    if published {
+        // Yeni adın kendisi de diske yazılsın (dizin girdisi).
+        let _ = File::open(dest).and_then(|d| d.sync_all());
+    }
+    published
+}
+
+/// Diske yazılmış geçici kopyayı ilk boş ada bağlar.
+fn publish_copy(tmp: &str, dest: &str, name: &str, base: &str, suffix: &str) -> bool {
+    use std::fs::{self, File, OpenOptions};
+    use std::io::ErrorKind;
+
     let mut target = format!("{dest}/{name}");
     for i in 1..=10_000u32 {
-        match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&target)
-        {
-            Ok(mut out) => {
-                if std::io::copy(&mut input, &mut out).is_ok() {
-                    return true;
+        let taken = match fs::hard_link(tmp, &target) {
+            Ok(()) => return true,
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => true,
+            // Sert bağlantı yok: asıl adı create_new ile aç ve geçici dosyadan kopyala.
+            Err(_) => match OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&target)
+            {
+                Ok(mut out) => {
+                    let ok = File::open(tmp)
+                        .and_then(|mut f| std::io::copy(&mut f, &mut out))
+                        .is_ok()
+                        && fs::metadata(tmp)
+                            .and_then(|m| m.modified())
+                            .is_ok_and(|t| out.set_modified(t).is_ok())
+                        && out.sync_all().is_ok();
+                    drop(out);
+                    if !ok {
+                        let _ = fs::remove_file(&target);
+                    }
+                    return ok;
                 }
-                drop(out);
-                let _ = std::fs::remove_file(&target);
-                return false;
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                target = format!("{dest}/{base}-{i}.{suffix}");
-            }
-            Err(_) => return false,
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => true,
+                Err(_) => return false,
+            },
+        };
+        if taken {
+            target = format!("{dest}/{base}-{i}.{suffix}");
         }
     }
     false
@@ -640,6 +827,7 @@ mod tests {
             folder: "/r".into(),
             name: format!("{i}.jpg"),
             size: 10,
+            modified_ns: 0,
             dt: NaiveDate::from_ymd_opt(2024, 5, day)
                 .unwrap()
                 .and_hms_opt(0, 0, 0)
@@ -663,6 +851,7 @@ mod tests {
                 "0",
             )),
         );
+        st.lang = Lang::Tr;
         st.all = (0..n).map(|i| photo(i, (3, 2), 1 + (i / 10))).collect();
         st.params.width = 900.0;
         st.rebuild_view();
@@ -716,6 +905,80 @@ mod tests {
         st.filter_kind = "deleted".into();
         assert_eq!(st.empty_state().unwrap().0, "Çöp kutusu boş");
         st.filter_kind = "videos".into();
-        assert_eq!(st.empty_state().unwrap().0, "2. adımda gelecek");
+        assert_eq!(st.empty_state().unwrap().0, "Yakında");
+        st.lang = Lang::En;
+        assert_eq!(st.empty_state().unwrap().0, "Coming soon");
+    }
+
+    #[test]
+    fn unreadable_photos_follow_the_setting() {
+        qt::init();
+        let mut st = state_with(5);
+        st.all[2].width = 0;
+        st.all[2].height = 0;
+        st.rebuild_view();
+        assert_eq!(st.count(), 4);
+        st.settings.set_show_unreadable(true);
+        st.rebuild_view();
+        assert_eq!(st.count(), 5);
+        st.settings.set_show_unreadable(false);
+    }
+
+    #[test]
+    fn texts_and_numbers() {
+        assert_eq!(group_digits(0, Lang::Tr), "0");
+        assert_eq!(group_digits(1234567, Lang::Tr), "1.234.567");
+        assert_eq!(group_digits(12345, Lang::En), "12,345");
+        let r = ImportReport {
+            copied: 3,
+            skipped: 1,
+            failed: 0,
+        };
+        assert_eq!(
+            r.text(Lang::Tr),
+            "3 fotoğraf eklendi · 1 dosya görsel değil"
+        );
+        let r = ImportReport {
+            copied: 1,
+            skipped: 0,
+            failed: 2,
+        };
+        assert_eq!(r.text(Lang::En), "1 photo added · 2 could not be copied");
+    }
+
+    #[test]
+    fn import_skips_non_images_and_never_overwrites() {
+        let dir = std::env::temp_dir().join(format!("ro-gallery-import-{}", std::process::id()));
+        let src = dir.join("src");
+        let dest = dir.join("dest");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(src.join("a.jpg"), b"yeni").unwrap();
+        std::fs::write(src.join("not.txt"), b"x").unwrap();
+        std::fs::write(dest.join("a.jpg"), b"eski").unwrap();
+        let files: Vec<String> = ["a.jpg", "not.txt", "yok.jpg"]
+            .iter()
+            .map(|n| src.join(n).to_string_lossy().into_owned())
+            .collect();
+        let r = import_files(&files, &dest.to_string_lossy(), &|_, _| {});
+        assert_eq!(
+            r,
+            ImportReport {
+                copied: 1,
+                skipped: 1,
+                failed: 1
+            }
+        );
+        assert_eq!(std::fs::read(dest.join("a.jpg")).unwrap(), b"eski");
+        assert_eq!(std::fs::read(dest.join("a-1.jpg")).unwrap(), b"yeni");
+        let mtime = |p: &std::path::Path| std::fs::metadata(p).unwrap().modified().unwrap();
+        assert_eq!(mtime(&dest.join("a-1.jpg")), mtime(&src.join("a.jpg")));
+        let leftovers: Vec<_> = std::fs::read_dir(&dest)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "geçici dosya kaldı");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

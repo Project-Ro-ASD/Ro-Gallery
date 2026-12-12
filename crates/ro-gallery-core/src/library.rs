@@ -1,7 +1,10 @@
-//! Kitaplık: tarama, sıralama, tarihe göre gruplama, süzgeçler ve arama (`src/library.cpp`).
+//! Kitaplık: tarama, sıralama, tarihe göre gruplama, süzgeçler ve arama
+//! (C++ sürümündeki `src/library.cpp`).
 
 use crate::exif;
-use crate::qstr::{clean_path, cmp_utf16, file_name, suffix, to_lower};
+use crate::i18n::Lang;
+use crate::index::{Entry, Index};
+use crate::qstr::{clean_path, cmp_utf16, file_name, search_fold, suffix, to_lower};
 use crate::qt;
 use chrono::{Datelike, Local, NaiveDateTime, TimeZone, Timelike};
 use std::collections::HashSet;
@@ -21,18 +24,28 @@ pub struct Photo {
     pub folder: String,
     pub name: String,
     pub size: u64,
+    /// Dosyanın değişiklik zamanı (Unix epoch, ns); indeksin tazelik denetimi için.
+    pub modified_ns: i64,
     /// Yerel saatte tarih (EXIF tarihi, yoksa değişiklik zamanı); milisaniye duyarlığında.
     pub dt: NaiveDateTime,
+    /// EXIF yönlendirmesi uygulanmış boyut (dikey çekilmiş fotoğraf dikeydir).
+    /// Boyutu okunamayan dosyada ikisi de 0'dır (bkz. [`Photo::is_unreadable`]).
     pub width: i32,
     pub height: i32,
 }
 
 impl Photo {
+    /// Boyutu okunamayan (bozuk ya da desteklenmeyen) dosya.
+    pub fn is_unreadable(&self) -> bool {
+        self.width <= 0 || self.height <= 0
+    }
+
+    /// En/boy oranı; okunamayan dosya ızgarada 4:3 yer kaplar.
     pub fn aspect(&self) -> f64 {
-        if self.height > 0 {
-            f64::from(self.width) / f64::from(self.height)
+        if self.is_unreadable() {
+            4.0 / 3.0
         } else {
-            1.0
+            f64::from(self.width) / f64::from(self.height)
         }
     }
 }
@@ -50,8 +63,10 @@ const IMAGE_EXTENSIONS: [&str; 16] = [
     "raw", "dng", "ico", "svg",
 ];
 
+/// Uzantısı bilinen bir görsel biçimi olan dosya. Adı yalnız uzantıdan oluşan dosya (`.jpg`) sayılmaz.
 pub fn is_image_file(path: &str) -> bool {
-    IMAGE_EXTENSIONS.contains(&to_lower(suffix(path)).as_str())
+    let ext = suffix(path);
+    file_name(path).len() > ext.len() + 1 && IMAGE_EXTENSIONS.contains(&to_lower(ext).as_str())
 }
 
 /// `QDir(path).path()`: sondaki tek `/` atılır (kök dizin hariç).
@@ -121,6 +136,17 @@ fn instant_ms(dt: &NaiveDateTime) -> i64 {
         .map_or_else(|| dt.and_utc().timestamp_millis(), |t| t.timestamp_millis())
 }
 
+/// Dosyanın değişiklik zamanı (Unix epoch, ns).
+fn modified_ns(meta: &fs::Metadata) -> i64 {
+    meta.modified()
+        .ok()
+        .map(|t| match t.duration_since(UNIX_EPOCH) {
+            Ok(d) => i64::try_from(d.as_nanos()).unwrap_or(i64::MAX),
+            Err(e) => -i64::try_from(e.duration().as_nanos()).unwrap_or(i64::MAX),
+        })
+        .unwrap_or(0)
+}
+
 /// Dosyanın değişiklik zamanı, yerel saatte ve milisaniyeye kırpılmış.
 fn modified_local(meta: &fs::Metadata) -> NaiveDateTime {
     let ms = meta
@@ -139,7 +165,52 @@ fn modified_local(meta: &fs::Metadata) -> NaiveDateTime {
 
 /// Seçilen klasörleri (ve alt klasörlerini) tarar. Sonuç tarihe göre azalan, eşitlikte yola göre artandır.
 pub fn scan_folders(folders: &[String]) -> Vec<Photo> {
-    scan_folders_with(folders, &|_| {}, &|| false)
+    scan_folders_with(folders, None, &|_, _| {}, &|| false)
+}
+
+/// Tarama sırası: tarihe göre azalan, eşitlikte yola göre (UTF-16) artan.
+pub fn sort_photos(photos: &mut [Photo]) {
+    photos.sort_by(|a, b| {
+        instant_ms(&b.dt)
+            .cmp(&instant_ms(&a.dt))
+            .then_with(|| cmp_utf16(&a.path, &b.path))
+    });
+}
+
+fn photo_with(
+    path: String,
+    root: &str,
+    size: u64,
+    modified_ns: i64,
+    dt: NaiveDateTime,
+    w: i32,
+    h: i32,
+) -> Photo {
+    Photo {
+        folder: absolute_dir(&path),
+        name: file_name(&path).to_owned(),
+        size,
+        modified_ns,
+        root: root.to_owned(),
+        path,
+        dt,
+        width: w.max(0),
+        height: h.max(0),
+    }
+}
+
+/// İndeks kaydından fotoğraf (dosyaya dokunmadan).
+pub(crate) fn photo_from_entry(path: String, e: &Entry) -> Option<Photo> {
+    let dt = chrono::DateTime::from_timestamp_millis(e.dt_ms)?.naive_utc();
+    Some(photo_with(
+        path,
+        &e.root,
+        e.size,
+        e.modified_ns,
+        dt,
+        e.width,
+        e.height,
+    ))
 }
 
 /// Aday görsel dosyaları bulunuş sırasıyla (kök sırası, sonra dizin sırası) listeler.
@@ -163,36 +234,38 @@ fn candidate_files(folders: &[String]) -> Vec<(String, &str)> {
     out
 }
 
-/// Tek dosyanın bilgisi (EXIF tarihi, boyut, Qt'den görsel boyutu). Okunamayan dosya `None`.
-fn read_photo(path: String, root: &str) -> Option<Photo> {
+/// Tek dosyanın bilgisi (EXIF tarihi, boyut, Qt'den yönlendirilmiş görsel boyutu).
+/// Erişilemeyen dosya `None`; boyutu okunamayan dosya 0×0 boyutla gelir. Dosya indekstekiyle
+/// aynıysa (boyut ve değişiklik zamanı) içi okunmaz.
+fn read_photo(path: String, root: &str, cache: Option<&Index>) -> Option<Photo> {
     let meta = fs::metadata(&path).ok()?;
+    let (size, mtime) = (meta.len(), modified_ns(&meta));
+    if let Some(e) = cache.and_then(|c| c.fresh(&path, size, mtime)) {
+        let mut p = photo_from_entry(path, e)?;
+        root.clone_into(&mut p.root);
+        return Some(p);
+    }
     let dt = exif::date_only(Path::new(&path)).unwrap_or_else(|| modified_local(&meta));
-    let (w, h) = qt::read_image_size(&path);
-    Some(Photo {
-        folder: absolute_dir(&path),
-        name: file_name(&path).to_owned(),
-        size: meta.len(),
-        root: root.to_owned(),
-        path,
-        dt,
-        width: if w > 0 { w } else { 4 },
-        height: if h > 0 { h } else { 3 },
-    })
+    let (w, h) = qt::read_oriented_size(&path);
+    Some(photo_with(path, root, size, mtime, dt, w, h))
 }
 
 /// [`scan_folders`] ile aynı sonucu verir; dosyalar birkaç iş parçacığında okunur.
 ///
-/// * `progress`: o ana kadar okunan dosya sayısı (herhangi bir iş parçacığından, sık çağrılır).
+/// * `cache`: önceki taramanın indeksi; değişmemiş dosyalar ondan alınır.
+/// * `progress`: `(okunan, toplam)` dosya sayısı (herhangi bir iş parçacığından, sık çağrılır).
 /// * `cancelled`: `true` dönerse tarama bırakılır ve boş liste gelir.
 ///
 /// Dosya başına iş bağımsız olduğundan sonuç, sıralamadan önce bulunuş sırasına geri alınır; böylece
 /// eşit tarihli ve aynı yollu girdilerin (iç içe kökler) sırası tek iş parçacıklı taramayla aynı kalır.
 pub fn scan_folders_with(
     folders: &[String],
-    progress: &(dyn Fn(usize) + Sync),
+    cache: Option<&Index>,
+    progress: &(dyn Fn(usize, usize) + Sync),
     cancelled: &(dyn Fn() -> bool + Sync),
 ) -> Vec<Photo> {
     let files = candidate_files(folders);
+    let total = files.len();
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let workers = std::thread::available_parallelism()
@@ -207,10 +280,10 @@ pub fn scan_folders_with(
                 break;
             }
             let (path, root) = &files[i];
-            if let Some(p) = read_photo(path.clone(), root) {
+            if let Some(p) = read_photo(path.clone(), root, cache) {
                 local.push((i, p));
             }
-            progress(done.fetch_add(1, Ordering::Relaxed) + 1);
+            progress(done.fetch_add(1, Ordering::Relaxed) + 1, total);
         }
         local
     };
@@ -230,39 +303,29 @@ pub fn scan_folders_with(
     }
     indexed.sort_by_key(|(i, _)| *i);
     let mut out: Vec<Photo> = indexed.into_iter().map(|(_, p)| p).collect();
-    out.sort_by(|a, b| {
-        instant_ms(&b.dt)
-            .cmp(&instant_ms(&a.dt))
-            .then_with(|| cmp_utf16(&a.path, &b.path))
-    });
+    sort_photos(&mut out);
     out
 }
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-
-/// mode: "years" | "months" | "days" (başka her değer "months" gibi davranır).
+/// mode: "years" | "months" | "days" (başka her değer "months" gibi davranır). Etiketler İngilizce.
 pub fn group_photos<'a, I>(photos: I, mode: &str) -> Vec<Group<'a>>
 where
     I: IntoIterator<Item = &'a Photo>,
 {
+    group_photos_in(photos, mode, Lang::En)
+}
+
+/// [`group_photos`], etiketler verilen dilde ("July 2, 2024" / "2 Temmuz 2024").
+pub fn group_photos_in<'a, I>(photos: I, mode: &str, lang: Lang) -> Vec<Group<'a>>
+where
+    I: IntoIterator<Item = &'a Photo>,
+{
     let label_of = |d: &NaiveDateTime| -> String {
-        let month = MONTHS[d.month0() as usize];
-        match mode {
-            "years" => d.year().to_string(),
-            "days" => format!("{month} {}, {}", d.day(), d.year()),
+        let month = lang.month(d.month0());
+        match (mode, lang) {
+            ("years", _) => d.year().to_string(),
+            ("days", Lang::En) => format!("{month} {}, {}", d.day(), d.year()),
+            ("days", Lang::Tr) => format!("{} {month} {}", d.day(), d.year()),
             _ => format!("{month} {}", d.year()),
         }
     };
@@ -279,8 +342,7 @@ where
         }
     }
     for g in &mut groups {
-        let n = g.photos.len();
-        g.subtitle = format!("{n} photo{}", if n == 1 { "" } else { "s" });
+        g.subtitle = lang.photo_count(g.photos.len());
     }
     groups
 }
@@ -325,16 +387,20 @@ pub fn apply_filter<'a>(
     out
 }
 
-/// Dosya adında veya klasör yolunda (büyük/küçük harf duyarsız) arar; boş metin hepsini döndürür.
+/// Dosya adında ve dosyanın bulunduğu klasörün adında arar (tam yolda değil: "home" ya da kullanıcı
+/// adı her şeyi bulmasın). Büyük/küçük harf ve Türkçe I/İ/ı/i ayrımı yok sayılır; baştaki ve
+/// sondaki boşluklar atılır. Boş metin hepsini döndürür.
 pub fn apply_search<'a>(photos: &[&'a Photo], text: &str) -> Vec<&'a Photo> {
-    if text.is_empty() {
+    let s = search_fold(text.trim());
+    if s.is_empty() {
         return photos.to_vec();
     }
-    let s = to_lower(text);
     photos
         .iter()
         .copied()
-        .filter(|p| to_lower(&p.name).contains(&s) || to_lower(&p.folder).contains(&s))
+        .filter(|p| {
+            search_fold(&p.name).contains(&s) || search_fold(file_name(&p.folder)).contains(&s)
+        })
         .collect()
 }
 
@@ -363,6 +429,7 @@ mod tests {
             folder: "/x/Dizin".into(),
             name: name.into(),
             size: 1,
+            modified_ns: 0,
             dt: NaiveDate::from_ymd_opt(ymd.0, ymd.1, ymd.2)
                 .unwrap()
                 .and_hms_opt(1, 2, 3)
@@ -374,7 +441,10 @@ mod tests {
 
     #[test]
     fn image_extensions() {
-        assert!(is_image_file(".jpg"));
+        assert!(!is_image_file(".jpg"));
+        assert!(!is_image_file("a/.JPG"));
+        assert!(is_image_file("a.jpg"));
+        assert!(is_image_file(".gizli.jpg"));
         assert!(is_image_file("a/B.JPEG"));
         assert!(!is_image_file("t."));
         assert!(!is_image_file("s.jpg.txt"));
@@ -394,6 +464,13 @@ mod tests {
         assert_eq!(g[1].subtitle, "1 photo");
         assert_eq!(group_photos(&ps, "days")[1].label, "July 1, 2024");
         assert_eq!(group_photos(&ps, "years").len(), 2);
+        let tr = group_photos_in(&ps, "days", Lang::Tr);
+        assert_eq!(tr[0].label, "2 Temmuz 2024");
+        assert_eq!(tr[0].subtitle, "1 fotoğraf");
+        assert_eq!(
+            group_photos_in(&ps, "months", Lang::Tr)[0].label,
+            "Temmuz 2024"
+        );
     }
 
     #[test]
@@ -427,8 +504,11 @@ mod tests {
         assert!(apply_filter(&ps, "videos", "", &fav, &del).is_empty());
         let all: Vec<&Photo> = ps.iter().collect();
         assert_eq!(apply_search(&all, "").len(), 3);
-        assert_eq!(apply_search(&all, "DIZİN").len(), 0);
-        assert_eq!(apply_search(&all, "dizin").len(), 3);
+        assert_eq!(apply_search(&all, "  ").len(), 3);
+        assert_eq!(apply_search(&all, "DIZİN").len(), 3); // klasör adı "Dizin"
+        assert_eq!(apply_search(&all, " dizin ").len(), 3);
+        assert_eq!(apply_search(&all, "/x").len(), 0); // tam yolda aranmaz
+        assert_eq!(paths(apply_search(&all, "EKRAN")), ["a"]);
     }
 
     #[test]

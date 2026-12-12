@@ -6,5 +6,6 @@
     "folders": [
     ],
     "grouping": "months",
-    "rowHeight": 190
+    "rowHeight": 190,
+    "showUnreadable": false
 }

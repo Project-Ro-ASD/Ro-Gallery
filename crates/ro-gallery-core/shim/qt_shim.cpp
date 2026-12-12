@@ -54,14 +54,6 @@ void init_qt()
     (void)app;
 }
 
-ImageSize image_size(rust::Str path)
-{
-    QImageReader reader(toQString(path));
-    reader.setAutoTransform(true);
-    const QSize s = reader.size();
-    return ImageSize{s.width(), s.height()};
-}
-
 SettingsData read_settings(rust::Str path)
 {
     QSettings s(toQString(path), QSettings::IniFormat);
@@ -71,20 +63,37 @@ SettingsData read_settings(rust::Str path)
     d.folders = fromList(folders);
     d.favorites = fromList(s.value(QStringLiteral("photos/favorites")).toStringList());
     d.deleted = fromList(s.value(QStringLiteral("photos/deleted")).toStringList());
-    d.row_height = s.value(QStringLiteral("view/rowHeight"), 190).toInt();
+    bool ok = false;
+    d.row_height = s.value(QStringLiteral("view/rowHeight"), 190).toInt(&ok);
+    if (!ok)
+        d.row_height = 190;
     d.grouping = fromQString(s.value(QStringLiteral("view/grouping"), QStringLiteral("months")).toString());
+    d.show_unreadable = s.value(QStringLiteral("view/showUnreadable"), false).toBool();
     return d;
 }
 
 namespace {
 
+// Qt boş listeyi "@Invalid()" diye yazar; boş liste için anahtar hiç yazılmaz.
+void storeList(QSettings& out, const QString& key, const rust::Vec<rust::String>& list)
+{
+    if (list.empty())
+        out.remove(key);
+    else
+        out.setValue(key, toList(list));
+}
+
 bool store_settings(QSettings& out, const SettingsData& data)
 {
-    out.setValue(QStringLiteral("library/folders"), toList(data.folders));
-    out.setValue(QStringLiteral("photos/favorites"), toList(data.favorites));
-    out.setValue(QStringLiteral("photos/deleted"), toList(data.deleted));
+    storeList(out, QStringLiteral("library/folders"), data.folders);
+    storeList(out, QStringLiteral("photos/favorites"), data.favorites);
+    storeList(out, QStringLiteral("photos/deleted"), data.deleted);
     out.setValue(QStringLiteral("view/rowHeight"), data.row_height);
     out.setValue(QStringLiteral("view/grouping"), toQString(rust::Str(data.grouping)));
+    if (data.show_unreadable)
+        out.setValue(QStringLiteral("view/showUnreadable"), true);
+    else
+        out.remove(QStringLiteral("view/showUnreadable"));
     out.sync();
     return out.status() == QSettings::NoError;
 }

@@ -4,7 +4,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
 
-// Sol kenar çubuğu: gezinme, Sources (klasör ekle/kaldır), Utilities ve albüm kapakları.
+// Sol kenar çubuğu: gezinme, Kaynaklar (klasör ekle/kaldır), Araçlar, albüm kapakları ve Ayarlar.
 Item {
     id: side
 
@@ -15,6 +15,7 @@ Item {
     property bool albumsVisible: true
 
     signal addFolderRequested()
+    signal settingsRequested()
 
     function select(navId) { activeId = navId }
 
@@ -51,7 +52,10 @@ Item {
     }
 
     Flickable {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: settingsButton.top
         contentWidth: width
         contentHeight: column.implicitHeight + RoTheme.RoTokens.spaceXl
         clip: true
@@ -66,24 +70,23 @@ Item {
             spacing: 0
 
             QQC2.Label {
-                text: "Photos"
+                text: side.gallery.tr("side.title")
                 font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2
                 font.weight: Font.Bold
                 Layout.leftMargin: RoTheme.RoTokens.spaceSm
                 Layout.bottomMargin: RoTheme.RoTokens.spaceMd
             }
 
-            Nav { navId: "library"; kind: "library"; text: "Library"; icon.name: "view-list-icons-symbolic" }
-            Nav { navId: "albums"; kind: "photos"; text: "Albums"; icon.name: "folder-pictures-symbolic" }
-            Nav { navId: "favorites"; kind: "favorites"; text: "Favorites"; icon.name: "emblem-favorite-symbolic" }
-            Nav { navId: "photos"; kind: "photos"; text: "Photos"; icon.name: "camera-photo-symbolic" }
-            Nav { navId: "videos"; kind: "videos"; text: "Videos"; icon.name: "camera-video-symbolic" }
-            Nav { navId: "deleted"; kind: "deleted"; text: "Deleted"; icon.name: "user-trash-symbolic" }
+            Nav { navId: "library"; kind: "library"; text: side.gallery.tr("nav.library"); icon.name: "view-list-icons-symbolic" }
+            Nav { navId: "favorites"; kind: "favorites"; text: side.gallery.tr("nav.favorites"); icon.name: "emblem-favorite-symbolic" }
+            Nav { navId: "photos"; kind: "photos"; text: side.gallery.tr("nav.photos"); icon.name: "camera-photo-symbolic" }
+            Nav { navId: "videos"; kind: "videos"; text: side.gallery.tr("nav.videos"); icon.name: "camera-video-symbolic" }
+            Nav { navId: "deleted"; kind: "deleted"; text: side.gallery.tr("nav.deleted"); icon.name: "user-trash-symbolic" }
 
             SectionHeader {
-                title: "Sources"
+                title: side.gallery.tr("side.sources")
                 buttonIcon: "list-add"
-                buttonTip: "Klasör ekle"
+                buttonTip: side.gallery.tr("side.addFolder")
                 onButtonClicked: side.addFolderRequested()
             }
 
@@ -91,7 +94,7 @@ Item {
                 visible: side.sources.length === 0
                 Layout.fillWidth: true
                 Layout.leftMargin: RoTheme.RoTokens.spaceSm
-                text: "Henüz klasör eklenmedi"
+                text: side.gallery.tr("side.noFolders")
                 wrapMode: Text.Wrap
             }
 
@@ -112,16 +115,16 @@ Item {
                 }
             }
 
-            SectionHeader { title: "Utilities" }
-            Nav { navId: "util:live"; kind: "util:live"; text: "Live Photos"; icon.name: "view-media-visualization-symbolic" }
-            Nav { navId: "util:panoramas"; kind: "util:panoramas"; text: "Panoramas"; icon.name: "view-fullscreen-symbolic" }
-            Nav { navId: "util:screenshots"; kind: "util:screenshots"; text: "Screenshots"; icon.name: "view-preview-symbolic" }
-            Nav { navId: "util:360"; kind: "util:360"; text: "360°"; icon.name: "object-rotate-right-symbolic" }
+            SectionHeader { title: side.gallery.tr("side.utilities") }
+            Nav { navId: "util:live"; kind: "util:live"; text: side.gallery.tr("util.live"); icon.name: "view-media-visualization-symbolic" }
+            Nav { navId: "util:panoramas"; kind: "util:panoramas"; text: side.gallery.tr("util.panoramas"); icon.name: "view-fullscreen-symbolic" }
+            Nav { navId: "util:screenshots"; kind: "util:screenshots"; text: side.gallery.tr("util.screenshots"); icon.name: "view-preview-symbolic" }
+            Nav { navId: "util:360"; kind: "util:360"; text: side.gallery.tr("util.360"); icon.name: "object-rotate-right-symbolic" }
 
             SectionHeader {
-                title: "Albums"
+                title: side.gallery.tr("side.albums")
                 buttonIcon: side.albumsVisible ? "go-up-symbolic" : "go-down-symbolic"
-                buttonTip: "Albümleri göster/gizle"
+                buttonTip: side.gallery.tr("side.toggleAlbums")
                 onButtonClicked: side.albumsVisible = !side.albumsVisible
             }
 
@@ -144,6 +147,20 @@ Item {
         }
     }
 
+    // Ayarlar: kenar çubuğunun dibinde sabit.
+    QQC2.ItemDelegate {
+        id: settingsButton
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: RoTheme.RoTokens.spaceMd
+        text: side.gallery.tr("side.settings")
+        icon.name: "configure-symbolic"
+        icon.width: Kirigami.Units.iconSizes.small
+        icon.height: Kirigami.Units.iconSizes.small
+        onClicked: side.settingsRequested()
+    }
+
     QQC2.Menu {
         id: sourceMenu
         property string folder
@@ -152,13 +169,13 @@ Item {
             popup()
         }
         QQC2.MenuItem {
-            text: "Klasörü Aç"
+            text: side.gallery.tr("side.openFolder")
             icon.name: "document-open-folder-symbolic"
             onTriggered: Qt.openUrlExternally(side.gallery.fileUrl(sourceMenu.folder))
         }
         QQC2.MenuSeparator {}
         QQC2.MenuItem {
-            text: "Kütüphaneden Kaldır"
+            text: side.gallery.tr("side.removeFolder")
             icon.name: "window-close-symbolic"
             onTriggered: side.gallery.removeFolder(sourceMenu.folder)
         }

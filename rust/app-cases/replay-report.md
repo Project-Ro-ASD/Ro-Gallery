@@ -1,6 +1,6 @@
 # App replay
 
-Build: `bash tests/parity/run.sh /src/build-parity/ro-gallery`
+Build: `bash tests/parity/run.sh /src/target/release/ro-gallery`
 
 Passed: 320/320
 

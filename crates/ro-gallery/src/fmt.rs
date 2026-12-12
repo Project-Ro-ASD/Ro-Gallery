@@ -1,34 +1,27 @@
 //! Küçük biçimlendirme yardımcıları (görüntüleyici üst bilgisi, URI, JSON kaçışı).
 
 use chrono::{Datelike, NaiveDateTime};
+use ro_gallery_core::i18n::Lang;
 
-const MONTHS: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-
-/// "July 2, 2024" (`src/viewer.cpp` `humanDate`).
-pub fn human_date(dt: &NaiveDateTime) -> String {
-    format!(
-        "{} {}, {}",
-        MONTHS[dt.month0() as usize],
-        dt.day(),
-        dt.year()
-    )
+/// "July 2, 2024" / "2 Temmuz 2024".
+pub fn human_date(dt: &NaiveDateTime, lang: Lang) -> String {
+    let month = lang.month(dt.month0());
+    match lang {
+        Lang::En => format!("{month} {}, {}", dt.day(), dt.year()),
+        Lang::Tr => format!("{} {month} {}", dt.day(), dt.year()),
+    }
 }
 
-/// "1.4 MB" (`src/viewer.cpp` `humanSize`).
-pub fn human_size(bytes: u64) -> String {
+/// "1.4 MB" / "1,4 MB".
+pub fn human_size(bytes: u64, lang: Lang) -> String {
+    let s = human_size_c(bytes);
+    match lang {
+        Lang::En => s,
+        Lang::Tr => s.replace('.', ","),
+    }
+}
+
+fn human_size_c(bytes: u64) -> String {
     const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
     let mut v = bytes as f64;
     let mut u = 0;
@@ -133,14 +126,16 @@ mod tests {
 
     #[test]
     fn size_and_date() {
-        assert_eq!(human_size(0), "0 B");
-        assert_eq!(human_size(1536), "1.5 KB");
-        assert_eq!(human_size(5 * 1024 * 1024), "5.0 MB");
+        assert_eq!(human_size(0, Lang::En), "0 B");
+        assert_eq!(human_size(1536, Lang::En), "1.5 KB");
+        assert_eq!(human_size(1536, Lang::Tr), "1,5 KB");
+        assert_eq!(human_size(5 * 1024 * 1024, Lang::En), "5.0 MB");
         let d = NaiveDate::from_ymd_opt(2024, 7, 2)
             .unwrap()
             .and_hms_opt(1, 2, 3)
             .unwrap();
-        assert_eq!(human_date(&d), "July 2, 2024");
+        assert_eq!(human_date(&d, Lang::En), "July 2, 2024");
+        assert_eq!(human_date(&d, Lang::Tr), "2 Temmuz 2024");
     }
 
     #[test]

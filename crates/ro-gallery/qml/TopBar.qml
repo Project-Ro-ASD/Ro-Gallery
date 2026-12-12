@@ -4,15 +4,15 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.ro.theme as RoTheme
 
-// Izgaranın üstünde yüzen araç çubuğu: Years/Months/Days, yakınlaştırma, Upload, arama.
+// Izgaranın üstünde yüzen araç çubuğu: Yıllar/Aylar/Günler, yakınlaştırma, İçe Aktar, arama.
 Rectangle {
     id: bar
 
     property var gallery
     readonly property var groupings: [
-        { id: "years", text: "Years" },
-        { id: "months", text: "Months" },
-        { id: "days", text: "Days" }
+        { id: "years", text: gallery.tr("top.years") },
+        { id: "months", text: gallery.tr("top.months") },
+        { id: "days", text: gallery.tr("top.days") }
     ]
 
     signal uploadRequested()
@@ -68,6 +68,9 @@ Rectangle {
             spacing: 0
             QQC2.ToolButton {
                 icon.name: "zoom-out-symbolic"
+                QQC2.ToolTip.text: bar.gallery.tr("top.zoomOut")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 onClicked: {
                     zoom.value = Math.max(0, zoom.value - 8)
                     zoomTimer.restart()
@@ -84,6 +87,9 @@ Rectangle {
             }
             QQC2.ToolButton {
                 icon.name: "zoom-in-symbolic"
+                QQC2.ToolTip.text: bar.gallery.tr("top.zoomIn")
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 onClicked: {
                     zoom.value = Math.min(100, zoom.value + 8)
                     zoomTimer.restart()
@@ -92,7 +98,7 @@ Rectangle {
         }
 
         QQC2.Button {
-            text: "Upload"
+            text: bar.gallery.tr("top.import")
             icon.name: "upload-media-symbolic"
             highlighted: true
             onClicked: bar.uploadRequested()
@@ -100,7 +106,7 @@ Rectangle {
 
         Kirigami.SearchField {
             id: search
-            placeholderText: "Search"
+            placeholderText: bar.gallery.tr("top.search")
             implicitWidth: Kirigami.Units.gridUnit * 12
             onTextChanged: searchTimer.restart()
         }
@@ -108,7 +114,7 @@ Rectangle {
         QQC2.ToolButton {
             icon.name: "window-close-symbolic"
             onClicked: bar.clearSearch()
-            QQC2.ToolTip.text: "Aramayı temizle"
+            QQC2.ToolTip.text: bar.gallery.tr("top.clearSearch")
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }

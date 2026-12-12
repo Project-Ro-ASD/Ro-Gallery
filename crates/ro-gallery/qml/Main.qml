@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Layouts
 import QtQuick.Dialogs
 import QtCore
 import org.kde.kirigami as Kirigami
@@ -42,7 +43,7 @@ QQC2.ApplicationWindow {
 
     FolderDialog {
         id: folderDialog
-        title: "Taranacak Klasörü Seç"
+        title: backend.tr("dialog.chooseFolder")
         currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
         onAccepted: {
             backend.addFolder(selectedFolder.toString())
@@ -55,10 +56,10 @@ QQC2.ApplicationWindow {
 
     FileDialog {
         id: fileDialog
-        title: "Fotoğrafları İçe Aktar"
+        title: backend.tr("dialog.import")
         fileMode: FileDialog.OpenFiles
         currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
-        nameFilters: ["Görseller (*.jpg *.jpeg *.png *.gif *.webp *.bmp *.tif *.tiff *.heic *.heif *.avif *.jxl *.raw *.dng)"]
+        nameFilters: [backend.tr("dialog.images") + " (*.jpg *.jpeg *.png *.gif *.webp *.bmp *.tif *.tiff *.heic *.heif *.avif *.jxl *.raw *.dng)"]
         onAccepted: backend.importFiles(selectedFiles.map(u => u.toString()))
     }
 
@@ -76,6 +77,7 @@ QQC2.ApplicationWindow {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             onAddFolderRequested: folderDialog.open()
+            onSettingsRequested: settingsDialog.open()
         }
 
         // İçerik alanı: ızgara sayfası ya da görüntüleyici.
@@ -123,34 +125,67 @@ QQC2.ApplicationWindow {
                     helpfulAction: backend.emptyButton ? addAction : null
                     Kirigami.Action {
                         id: addAction
-                        text: "Klasör Ekle"
+                        text: backend.tr("empty.addFolder")
                         icon.name: "folder-add-symbolic"
                         onTriggered: folderDialog.open()
                     }
                 }
 
-                // Durum hapı: "N fotoğraf · M klasör" ya da tarama ilerlemesi.
+                // Durum hapı: "N fotoğraf · M klasör", tarama ilerlemesi (durdurma düğmesiyle)
+                // ya da kısa bir bildirim (içe aktarma sonucu).
                 Rectangle {
                     id: status
-                    visible: backend.scanning || backend.totalCount > 0
+                    visible: backend.scanning || backend.notice !== "" || backend.totalCount > 0
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.margins: RoTheme.RoTokens.spaceLg
-                    implicitWidth: statusLabel.implicitWidth + 2 * RoTheme.RoTokens.spaceMd
-                    implicitHeight: statusLabel.implicitHeight + 2 * RoTheme.RoTokens.spaceSm
+                    implicitWidth: statusRow.implicitWidth + 2 * RoTheme.RoTokens.spaceMd
+                    implicitHeight: Math.max(statusRow.implicitHeight, statusLabel.implicitHeight)
+                                    + 2 * RoTheme.RoTokens.spaceSm
                     width: implicitWidth
                     height: implicitHeight
                     radius: RoTheme.RoTokens.radiusMd
                     color: Qt.alpha(Kirigami.Theme.backgroundColor, RoTheme.RoTokens.opacityGlassStrong)
                     border.width: RoTheme.RoTokens.borderWidth
                     border.color: Qt.alpha(Kirigami.Theme.textColor, RoTheme.RoTokens.opacityFrameEdge)
-                    DimLabel {
-                        id: statusLabel
+                    RowLayout {
+                        id: statusRow
                         anchors.centerIn: parent
-                        text: backend.scanning
-                              ? backend.scanText
-                              : backend.photoCount.toLocaleString(Qt.locale(), "f", 0)
-                                + " fotoğraf · " + backend.folderCount + " klasör"
+                        spacing: RoTheme.RoTokens.spaceSm
+                        DimLabel {
+                            id: statusLabel
+                            text: backend.scanning ? backend.scanText
+                                  : backend.notice !== "" ? backend.notice
+                                  : backend.statusText
+                        }
+                        QQC2.ToolButton {
+                            visible: backend.scanning
+                            icon.name: "process-stop-symbolic"
+                            display: QQC2.AbstractButton.IconOnly
+                            implicitHeight: statusLabel.implicitHeight + RoTheme.RoTokens.spaceSm
+                            implicitWidth: implicitHeight
+                            onClicked: backend.cancelScan()
+                            QQC2.ToolTip.text: backend.tr("scan.stop")
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        }
+                    }
+                }
+
+                // Bildirim birkaç saniye sonra kalkar (süren kopyalamanın ilerlemesi kalmaz).
+                Timer {
+                    id: noticeTimer
+                    interval: 5000
+                    onTriggered: {
+                        if (backend.notice.indexOf("…") < 0)
+                            backend.clearNotice()
+                    }
+                }
+                Connections {
+                    target: backend
+                    function onNoticeChanged() {
+                        if (backend.notice !== "")
+                            noticeTimer.restart()
                     }
                 }
             }
@@ -172,6 +207,41 @@ QQC2.ApplicationWindow {
         function onViewerOpenChanged() {
             if (!backend.viewerOpen)
                 grid.focusGrid()
+        }
+    }
+
+    // Ayarlar: tanımlanamayan görselleri gösterme anahtarı.
+    QQC2.Dialog {
+        id: settingsDialog
+        parent: QQC2.Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: backend.tr("settings.title")
+        width: Math.min(win.width - 2 * RoTheme.RoTokens.spaceXl, Kirigami.Units.gridUnit * 26)
+
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: RoTheme.RoTokens.spaceSm
+            QQC2.Switch {
+                Layout.fillWidth: true
+                text: backend.tr("settings.showUnreadable")
+                checked: backend.showUnreadable
+                onToggled: backend.setUnreadableVisible(checked)
+            }
+            DimLabel {
+                Layout.fillWidth: true
+                text: backend.tr("settings.showUnreadableHint")
+                wrapMode: Text.Wrap
+            }
+        }
+
+        footer: QQC2.DialogButtonBox {
+            QQC2.Button {
+                text: backend.tr("settings.close")
+                icon.name: "dialog-close-symbolic"
+                QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.RejectRole
+            }
         }
     }
 

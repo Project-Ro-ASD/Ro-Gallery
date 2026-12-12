@@ -7,6 +7,8 @@
 
 pub mod cli;
 pub mod exif;
+pub mod i18n;
+pub mod index;
 pub mod json;
 pub mod library;
 pub mod qstr;

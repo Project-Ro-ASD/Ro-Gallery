@@ -1,7 +1,7 @@
 //! Kullanıcı ayarları: `ro-gallery.ini` (Qt'nin QSettings biçimi; okuma/yazma çekirdekteki Qt kabuğundadır).
 //!
-//! Anahtarlar `src/settings.cpp` ile aynıdır. Pencere geometrisi (`window/geometry`) ayrı yazılır ve
-//! diğer anahtarların yazımı onu silmez.
+//! Anahtarlar C++ sürümündekiyle aynıdır, artı `view/showUnreadable`. Pencere geometrisi
+//! (`window/geometry`) ayrı yazılır ve diğer anahtarların yazımı onu silmez.
 
 use ro_gallery_core::qstr::clean_path;
 use ro_gallery_core::qt::{self, SettingsData};
@@ -14,6 +14,7 @@ pub struct Settings {
     deleted: HashSet<String>,
     row_height: i32,
     grouping: String,
+    show_unreadable: bool,
 }
 
 impl Settings {
@@ -26,6 +27,7 @@ impl Settings {
             deleted: d.deleted.into_iter().collect(),
             row_height: d.row_height,
             grouping: d.grouping,
+            show_unreadable: d.show_unreadable,
         }
     }
 
@@ -40,6 +42,7 @@ impl Settings {
             deleted,
             row_height: self.row_height,
             grouping: self.grouping.clone(),
+            show_unreadable: self.show_unreadable,
         };
         if !qt::update_settings(&self.path, &data) {
             eprintln!("ro-gallery: ayarlar yazılamadı: {}", self.path);
@@ -111,6 +114,16 @@ impl Settings {
 
     pub fn set_grouping(&mut self, g: &str) {
         self.grouping = g.to_owned();
+        self.save();
+    }
+
+    /// Boyutu okunamayan görseller de gösterilsin mi.
+    pub fn show_unreadable(&self) -> bool {
+        self.show_unreadable
+    }
+
+    pub fn set_show_unreadable(&mut self, on: bool) {
+        self.show_unreadable = on;
         self.save();
     }
 
