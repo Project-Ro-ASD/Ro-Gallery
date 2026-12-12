@@ -53,7 +53,7 @@ XDG ortam değişkenleri desteklenir. Önceki prototipin ayarları otomatik taş
 
 ```bash
 bash tools/project-ci
-bash tools/build-rpm 0.2.0 x86_64 "$PWD/release-rpms"
+bash tools/build-rpm 0.2.1 x86_64 "$PWD/release-rpms"
 ```
 
 RPM derlemesi Fedora 44 üzerinde, hedef mimaride çalıştırılır; `x86_64` ve

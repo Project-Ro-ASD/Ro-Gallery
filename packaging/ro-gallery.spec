@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           ro-gallery
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Local photo library and viewer for Ro-ASD
 # ro-gallery: GPL-3.0-or-later. Bundled Rust crates (see LICENSE.dependencies):
