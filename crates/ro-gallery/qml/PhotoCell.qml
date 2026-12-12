@@ -137,9 +137,9 @@ Item {
         id: hover
         cursorShape: Qt.PointingHandCursor
     }
+    // Tek tıklama fotoğrafı açar (seçim klavyeyle de yapılabilir).
     TapHandler {
-        onTapped: cell.activated(false)
-        onDoubleTapped: cell.activated(true)
+        onTapped: cell.activated(true)
     }
     TapHandler {
         acceptedButtons: Qt.RightButton
