@@ -72,6 +72,10 @@ jobs:
           set -euo pipefail
           mkdir -p release-rpms
           bash tools/build-rpm "${VERSION}" "${RPM_ARCH}" "${PWD}/release-rpms"
+          # Every architecture builds the same-named SRPM; the bundle merges all parts into one folder, so two
+          # copies would overwrite each other (v0.5.0 shipped a corrupt SRPM). Only x86_64 publishes it.
+          if [[ "${RPM_ARCH}" != x86_64 ]]; then rm -f release-rpms/*.src.rpm; fi
+          rpm -K --nosignature release-rpms/*.rpm
           test -n "$(find release-rpms -maxdepth 1 -type f -name '*.rpm' -print -quit)"
           python3 - <<'PY'
           import json, pathlib, subprocess, os
@@ -123,6 +127,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Header and payload digests of every file (a damaged RPM cannot be signed by Ro-Infrastructure).
+          rpm -K --nosignature bundle/*.rpm
           python3 - <<'PY'
           import json, pathlib, subprocess, os
           cfg=json.load(open('.roasd/app.json'))
