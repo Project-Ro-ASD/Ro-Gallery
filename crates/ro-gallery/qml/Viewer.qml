@@ -49,11 +49,22 @@ FocusScope {
                                      ? Math.min(1, low.implicitWidth / nw) : 1
     readonly property bool needFull: zoom > lowRatio * 1.02 && lowRatio < 0.999
 
+    // En küçük yakınlaştırma sığdırılmış hâldir: fotoğraf ekranda kaybolacak kadar küçülmez.
+    readonly property real minZoom: Math.max(0.01, fitZoom)
+
     function fit() {
-        zoom = Math.max(0.05, fitZoom)
+        zoom = minZoom
         panX = 0
         panY = 0
         fitted = true
+    }
+    // Kaydırma sınırı: büyütülmüş fotoğrafın kenarı ekranın içine girmez; ekrandan küçük
+    // eksende fotoğraf ortada kalır.
+    function clampPan() {
+        const maxX = Math.max(0, (nw * zoom / dpr - area.width) / 2)
+        const maxY = Math.max(0, (nh * zoom / dpr - area.height) / 2)
+        panX = Math.max(-maxX, Math.min(maxX, panX))
+        panY = Math.max(-maxY, Math.min(maxY, panY))
     }
     function actualSize() {
         zoom = 1
@@ -65,15 +76,27 @@ FocusScope {
         const s0 = zoom / dpr
         const ix = (px - (area.width / 2 + panX)) / s0
         const iy = (py - (area.height / 2 + panY)) / s0
-        zoom = Math.max(0.05, Math.min(16, zoom * factor))
+        const next = Math.min(16, zoom * factor)
+        if (next <= minZoom * 1.001) {
+            fit()
+            return
+        }
+        zoom = next
         const s1 = zoom / dpr
         panX = px - ix * s1 - area.width / 2
         panY = py - iy * s1 - area.height / 2
         fitted = false
+        clampPan()
     }
     function zoomCenter(factor) { zoomAt(area.width / 2, area.height / 2, factor) }
 
-    onFitZoomChanged: if (fitted) fit()
+    // Pencere boyutu değişince sınırlar korunur.
+    onFitZoomChanged: {
+        if (fitted || zoom < minZoom)
+            fit()
+        else
+            clampPan()
+    }
     Connections {
         target: viewer.gallery
         function onViewerUrlChanged() {
@@ -275,7 +298,9 @@ FocusScope {
                         viewer.panX += centroid.position.x - last.x
                         viewer.panY += centroid.position.y - last.y
                         last = centroid.position
-                        viewer.fitted = false
+                        viewer.clampPan()
+                        viewer.fitted = viewer.panX === 0 && viewer.panY === 0
+                                        && Math.abs(viewer.zoom - viewer.minZoom) < 0.0001
                     }
                     cursorShape: active ? Qt.ClosedHandCursor : Qt.ArrowCursor
                 }
