@@ -2,6 +2,7 @@
 
 use crate::options::{self, Options, VERSION};
 use cxx_qt_lib::{QQmlApplicationEngine, QString, QUrl};
+use ro_gallery_core::i18n::Lang;
 
 #[cxx::bridge(namespace = "ro_gui")]
 mod ffi {
@@ -9,7 +10,12 @@ mod ffi {
         include!("ro-gallery/shim/app.h");
 
         type AppHost;
-        fn create_app(args: &Vec<String>, version: &str, unique: bool) -> UniquePtr<AppHost>;
+        fn create_app(
+            args: &Vec<String>,
+            version: &str,
+            display_name: &str,
+            unique: bool,
+        ) -> UniquePtr<AppHost>;
         fn exec(self: Pin<&mut AppHost>) -> i32;
         fn is_secondary(self: &AppHost) -> bool;
         fn trim_memory();
@@ -38,7 +44,9 @@ pub fn run(opts: Options) -> i32 {
     // (ekran görüntüsü, kaydırma ölçümü) her zaman kendi örneğini açar.
     let unique = opts.screenshot.is_none() && opts.viewer_shot.is_none() && !opts.bench_scroll;
     // Sıra önemli: motor uygulamadan önce yok edilmelidir (Rust'ta tersi sırayla bırakılır).
-    let mut app = ffi::create_app(&args, VERSION, unique);
+    // Görünen ad (Galeri / Gallery) sistem diline göre; uygulama kimliği "ro-gallery" kalır.
+    let display_name = crate::i18n::text(Lang::from_env(), "app.name");
+    let mut app = ffi::create_app(&args, VERSION, display_name, unique);
     if app.as_ref().is_some_and(|a| a.is_secondary()) {
         return 0;
     }

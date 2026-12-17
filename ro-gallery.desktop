@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Ro-Gallery
-Name[tr]=Ro-Gallery
+Name=Gallery
+Name[tr]=Galeri
 Comment=Photo and video library and viewer
 Comment[tr]=Fotoğraf ve video kitaplığı ve görüntüleyici
 Exec=ro-gallery
@@ -10,3 +10,5 @@ Terminal=false
 Categories=Graphics;Photography;Qt;
 StartupNotify=true
 StartupWMClass=ro-gallery
+Keywords=Ro-Gallery;RoGallery;Photo;Video;
+Keywords[tr]=Ro-Gallery;RoGallery;Fotoğraf;Video;

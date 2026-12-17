@@ -10,7 +10,7 @@ import org.roasd.RoGallery
 QQC2.ApplicationWindow {
     id: win
 
-    title: "Ro-Gallery"
+    title: backend.tr("app.name")
     visible: true
     width: backend.startWidth
     height: backend.startHeight

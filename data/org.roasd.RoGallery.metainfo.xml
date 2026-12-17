@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>org.roasd.RoGallery</id>
-  <name>Ro-Gallery</name>
+  <name>Gallery</name>
+  <name xml:lang="tr">Galeri</name>
   <summary>Browse and organize your local photos and videos</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
-    <p>Ro-Gallery is a native Qt photo and video library and viewer for Ro-ASD.
+    <p>Gallery (Ro-Gallery) is a native Qt photo and video library and viewer for Ro-ASD.
     Browse photos and videos by date, search by file and folder name, mark
     favorites and view images with zoom and pan. Videos play with subtitles,
     audio track selection and Plasma media controls. Your files stay on your

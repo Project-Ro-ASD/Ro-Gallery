@@ -1,7 +1,10 @@
 # Ro-Repo entegrasyonu
 
 Bu uygulamanın kaynak reposu `Project-Ro-ASD/Ro-Gallery`, paket ve bileşen
-kimliği `ro-gallery`, görünen adı **Ro-Gallery** olarak tanımlanır.
+kimliği `ro-gallery` olarak tanımlanır. Kullanıcıya görünen ad sistem diline
+göre **Galeri** (Türkçe) / **Gallery** (İngilizce)'dir; `Ro-Gallery` marka adı
+masaüstü aramasında `Keywords` ile bulunur
+([uygulama adlandırma kuralı](https://github.com/Project-Ro-ASD/.github/blob/main/docs/application-naming-v1-tr.md)).
 Fedora 44 hedeflenir; mimariler `x86_64` ve `aarch64`'tür.
 
 ## Kaynak repo sözleşmesi

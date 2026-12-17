@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QGuiApplication>
 #include <QQuickWindow>
 
 #include <algorithm>
@@ -24,7 +25,8 @@ MprisRoot::MprisRoot(QObject* parent)
 
 QString MprisRoot::identity() const
 {
-    return QStringLiteral("Ro-Gallery");
+    // Plasma medya denetimlerinde görünen ad: sistem diline göre (Galeri / Gallery).
+    return QGuiApplication::applicationDisplayName();
 }
 
 void MprisRoot::Raise()

@@ -7,7 +7,8 @@ Fotoğrafları seçilen klasörlerden tarar, çekim tarihine göre gruplar, dosy
 klasör adına göre arar ve favorilere ekler. Görüntüleyicide yakınlaştırma, kaydırma
 ve klavye ile gezinme bulunur. Fotoğraflar bilgisayarda kalır; **İçe Aktar** eylemi
 dosyaları ilk kaynak klasöre kopyalar. Arayüz sistem diline göre Türkçe ya da
-İngilizcedir. Videolar libmpv ile oynatılır (altyazı, ses parçası, hız, tam ekran,
+İngilizcedir; masaüstünde ve pencere başlığında uygulamanın adı da sistem diline göre
+**Galeri** / **Gallery** olarak görünür. Videolar libmpv ile oynatılır (altyazı, ses parçası, hız, tam ekran,
 Plasma medya denetimleri). Canlı fotoğraflar (iPhone Live Photo, Android hareketli
 fotoğraf) ve 360° fotoğraf/videolar tanınır ve kendi görünümlerinde açılır.
 
