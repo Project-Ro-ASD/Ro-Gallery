@@ -96,7 +96,7 @@ Oynatıcı az kaynak için hızlı ölçekleme (`profile=fast`), donanım çöz�
 
 ```bash
 bash tools/project-ci
-bash tools/build-rpm 0.5.2 x86_64 "$PWD/release-rpms"
+bash tools/build-rpm 0.5.3 x86_64 "$PWD/release-rpms"
 ```
 
 RPM derlemesi Fedora 44 üzerinde, hedef mimaride çalıştırılır; `x86_64` ve
