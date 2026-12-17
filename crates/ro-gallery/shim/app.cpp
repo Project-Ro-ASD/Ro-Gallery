@@ -13,7 +13,7 @@
 
 namespace ro_gui {
 
-AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version, bool unique)
+AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version, rust::Str display_name, bool unique)
 {
     for (const rust::String& a : args)
         storage_.emplace_back(a.data(), qsizetype(a.size()));
@@ -36,7 +36,8 @@ AppHost::AppHost(const rust::Vec<rust::String>& args, rust::Str version, bool un
         QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
 
     QApplication::setApplicationName(QStringLiteral("ro-gallery"));
-    QApplication::setApplicationDisplayName(QStringLiteral("Ro-Gallery"));
+    // Görünen ad sistem diline göredir (Galeri / Gallery); kimlik ve ayar yolu "ro-gallery" kalır.
+    QApplication::setApplicationDisplayName(QString::fromUtf8(display_name.data(), qsizetype(display_name.size())));
     QApplication::setApplicationVersion(QString::fromUtf8(version.data(), qsizetype(version.size())));
     QApplication::setOrganizationName(QStringLiteral("Ro-ASD"));
     QApplication::setDesktopFileName(QStringLiteral("ro-gallery"));
@@ -53,9 +54,10 @@ std::int32_t AppHost::exec()
     return QApplication::exec();
 }
 
-std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version, bool unique)
+std::unique_ptr<AppHost> create_app(const rust::Vec<rust::String>& args, rust::Str version, rust::Str display_name,
+                                    bool unique)
 {
-    return std::make_unique<AppHost>(args, version, unique);
+    return std::make_unique<AppHost>(args, version, display_name, unique);
 }
 
 void trim_memory()

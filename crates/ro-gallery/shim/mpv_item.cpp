@@ -222,7 +222,6 @@ MpvItem::MpvItem(QQuickItem* parent)
         // Düşük bellek: yerel dosyada büyük ön belleğe gerek yok.
         {"demuxer-max-bytes", "64MiB"},
         {"demuxer-max-back-bytes", "16MiB"},
-        {"audio-client-name", "Ro-Gallery"},
         // mpv'nin yerleşik betikleri (otomatik profiller) libmpv'de gerekmez.
         {"load-auto-profiles", "no"},
     };
@@ -231,6 +230,10 @@ MpvItem::MpvItem(QQuickItem* parent)
         if (r < 0)
             qWarning("ro-gallery: mpv seçeneği %s=%s: %s", name, value, mpv_error_string(r));
     }
+    // Ses karıştırıcıda görünen ad: uygulamanın sistem diline göre görünen adı (Galeri / Gallery).
+    const QByteArray audioClientName = QGuiApplication::applicationDisplayName().toUtf8();
+    if (!audioClientName.isEmpty())
+        mpv_set_option_string(mpv, "audio-client-name", audioClientName.constData());
     if (const int r = mpv_initialize(mpv); r < 0) {
         qWarning("ro-gallery: mpv başlatılamadı: %s", mpv_error_string(r));
         mpv_terminate_destroy(mpv);
